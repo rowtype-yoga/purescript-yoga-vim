@@ -24,6 +24,7 @@ import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
 import Yoga.Vim.Engine (Mode(..), handleKey, run)
 import Yoga.Vim.Scope (Scope, scopeContext)
+import Yoga.Vim.FocusTrail (focusTrail)
 import Yoga.Vim.Overlay (overlays)
 import Yoga.Vim.Menu (Menu)
 import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), register, useRegistry)
@@ -64,7 +65,7 @@ rootComponent = unsafePerformEffect do
     let env = envFor { registry, modeRef, setModeState, lastChangeRef, latestProps }
     useEffectOnce (handleKey env)
     pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode })
-      (children <> [ overlays mode textMode ])
+      ([ focusTrail ] <> children <> [ overlays mode textMode ])
   where
   envFor { registry, modeRef, setModeState, lastChangeRef, latestProps } =
     { registry

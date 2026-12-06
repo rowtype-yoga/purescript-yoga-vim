@@ -1,6 +1,8 @@
 -- | The few DOM facts the library needs. Items are marked with `data-vim-item`, so focus is real DOM focus.
 module Yoga.Vim.DOM
   ( focusedItemId
+  , focusedItemBox
+  , Box
   , isTypingTarget
   , isSingleLineInput
   , isInsideCodeMirror
@@ -18,7 +20,7 @@ module Yoga.Vim.DOM
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isJust)
+import Data.Maybe (Maybe(..), isJust, maybe)
 import Data.Nullable (Nullable, toMaybe)
 import Data.Traversable (traverse)
 import Effect (Effect)
@@ -28,6 +30,17 @@ import Web.DOM.Element as Element
 import Web.Event.EventTarget (EventTarget)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
 import Yoga.Vim.Tree (ContainerId(..), ItemId(..))
+
+-- | Where the focused item is on screen. Only when the item itself has focus, not something inside it.
+focusedItemBox :: Effect (Maybe Box)
+focusedItemBox = do
+  active <- activeElement
+  isItem <- maybe (pure false) (attribute itemAttribute >>> map isJust) active
+  case active of
+    Just element | isItem -> Just <$> runEffectFn1 boundingRectImpl element
+    _ -> pure Nothing
+
+type Box = { left :: Number, top :: Number, right :: Number, bottom :: Number }
 
 focusedItemId :: Effect (Maybe ItemId)
 focusedItemId = do
@@ -91,7 +104,7 @@ visiblePosition element = do
   let visible = rect.bottom > 0.0 && rect.right > 0.0 && rect.top < viewport.height && rect.left < viewport.width
   pure if visible then Just { left: rect.left, top: rect.top } else Nothing
 
-foreign import boundingRectImpl :: EffectFn1 Element { left :: Number, top :: Number, right :: Number, bottom :: Number }
+foreign import boundingRectImpl :: EffectFn1 Element Box
 
 foreign import viewportImpl :: Effect { width :: Number, height :: Number }
 

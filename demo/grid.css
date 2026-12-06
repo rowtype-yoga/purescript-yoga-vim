@@ -88,8 +88,18 @@ html, body {
   border-left: var(--cell-w) solid transparent;
 }
 
-.vim-item:focus {
+/* The highlight is one block flying between items, drawn behind the content. */
+.vim-focus-trail {
   background: var(--focus-bg);
+  z-index: 0;
+}
+
+.title, .vim-row {
+  position: relative;
+  z-index: 1;
+}
+
+.vim-item:focus {
   color: var(--focus-fg);
 }
 

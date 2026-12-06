@@ -1,0 +1,33 @@
+module Test.Yoga.Vim.TrailSpec where
+
+import Prelude
+
+import Data.Array as Array
+import Data.Maybe (fromMaybe)
+import Data.Time.Duration (Seconds(..))
+import Test.Spec (Spec, describe, it)
+import Test.Spec.Assertions (shouldEqual)
+import Yoga.Vim.Trail (Point, Trail, advance, corners, flyTo, hasLanded, landedOn)
+
+spec :: Spec Unit
+spec = describe "Yoga.Vim.Trail" do
+  it "rests where it landed" do
+    hasLanded (landedOn top) `shouldEqual` true
+  it "sets off when the target moves" do
+    hasLanded (flyTo below (landedOn top)) `shouldEqual` false
+  it "corners leading the way arrive before the trailing ones" do
+    let flying = landedOn top # flyTo below # advance (Seconds 0.05)
+    let bottomLeft = corner 3 flying
+    let topLeft = corner 0 flying
+    ((below.bottom - bottomLeft.y) < (below.top - topLeft.y)) `shouldEqual` true
+  it "the block stretches along its path while flying" do
+    let flying = landedOn top # flyTo below # advance (Seconds 0.05)
+    ((corner 3 flying).y - (corner 0 flying).y > 24.0) `shouldEqual` true
+  it "lands on the target" do
+    let flown = Array.foldl (\trail _ -> advance (Seconds (1.0 / 60.0)) trail) (landedOn top # flyTo below) (Array.range 1 60)
+    hasLanded flown `shouldEqual` true
+  where
+  top = { left: 0.0, top: 0.0, right: 90.0, bottom: 24.0 }
+  below = { left: 0.0, top: 240.0, right: 90.0, bottom: 264.0 }
+  corner :: Int -> Trail -> Point
+  corner index trail = fromMaybe { x: 0.0, y: 0.0 } (Array.index (corners trail) index)

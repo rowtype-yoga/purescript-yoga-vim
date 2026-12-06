@@ -179,3 +179,4 @@ html, body {
 .vim-help-heading { color: var(--accent); border-bottom: 1px solid var(--line); margin-bottom: calc(0.5 * var(--cell-h)); }
 .vim-help-section .vim-key { min-width: calc(12 * var(--cell-w)); }
 .vim-menu-nested { padding-left: calc(2 * var(--cell-w)); }
+.vim-menu-tree .vim-key { min-width: calc(3 * var(--cell-w)); }

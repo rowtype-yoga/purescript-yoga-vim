@@ -2,6 +2,7 @@
 module Yoga.Vim.Registry
   ( Registry
   , VimAction
+  , VimActionR
   , Dispatch
   , Node(..)
   , Entry
@@ -32,12 +33,16 @@ import Yoga.Vim.Menu (Menu)
 import Yoga.Vim.Tree (ContainerId, ItemId, Layout(..), Tree(..))
 
 -- | What the library asks the app to do. Apps handle these in their reducer and may `expand` them into their own actions.
-type VimAction =
+type VimAction = VimActionR ()
+
+-- | Open version of `VimAction`, so apps can add their own actions: `VimActionR (archive :: ItemId)`.
+type VimActionR r =
   ( delete :: Array ItemId
   , yank :: Array ItemId
   , change :: ItemId
   , paste :: ItemId
   , activate :: ItemId
+  | r
   )
 
 type Dispatch = Variant VimAction -> Effect Unit

@@ -42,3 +42,5 @@ export const onDocumentKeydownImpl = (handler) => {
   document.addEventListener("keydown", listener, true);
   return () => document.removeEventListener("keydown", listener, true);
 };
+
+export const isSingleLineInputImpl = (target) => target instanceof HTMLInputElement;

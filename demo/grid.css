@@ -1,0 +1,181 @@
+/* The grid theme: every box is measured in character cells (1ch × 1lh). */
+:root {
+  --bg: #101214;
+  --fg: #d6d3c9;
+  --dim: #6b6f73;
+  --line: #2a2e33;
+  --accent: #e8b14a;
+  --focus-bg: #d6d3c9;
+  --focus-fg: #101214;
+  --cell-w: 1ch;
+  --cell-h: 1lh;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: contextual;
+}
+
+.app {
+  min-height: 100vh;
+  padding: var(--cell-h) calc(2 * var(--cell-w)) calc(4 * var(--cell-h));
+}
+
+.app.show-grid {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: var(--cell-w) var(--cell-h);
+}
+
+/* Double size: twice the cell in both directions. */
+.title h1 {
+  font-size: 2em;
+  line-height: 1.5;
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.subtitle {
+  margin: 0 0 var(--cell-h);
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: 1.15em;
+  color: var(--dim);
+}
+
+.vim-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(34 * var(--cell-w));
+  gap: calc(2 * var(--cell-w));
+  align-items: start;
+}
+
+.column-title {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--cell-w);
+  border-bottom: 1px solid var(--line);
+  text-transform: lowercase;
+  color: var(--accent);
+}
+
+.column-title .count { color: var(--dim); }
+
+.vim-list {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(2 * var(--cell-h));
+}
+
+.vim-item {
+  outline: none;
+  padding: 0 var(--cell-w);
+  border-left: var(--cell-w) solid transparent;
+}
+
+.vim-item:focus {
+  background: var(--focus-bg);
+  color: var(--focus-fg);
+}
+
+.vim-item:focus-within:not(:focus) {
+  border-left-color: var(--accent);
+}
+
+.card { padding: calc(0.5 * var(--cell-h)) 0; border-bottom: 1px dashed var(--line); }
+
+.card-title-input {
+  font: inherit;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border: none;
+  outline: 1px solid var(--accent);
+  padding: 0;
+}
+
+.card-picture {
+  display: block;
+  width: 100%;
+  height: calc(6 * var(--cell-h));
+  object-fit: cover;
+  margin-top: calc(0.5 * var(--cell-h));
+  filter: grayscale(0.3);
+}
+
+.card-quote {
+  margin: calc(0.5 * var(--cell-h)) 0 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: 1.1em;
+  line-height: 1.35;
+}
+
+/* Status line, like vim's. */
+.vim-status {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: calc(2 * var(--cell-w));
+  background: #1b1e22;
+  border-top: 1px solid var(--line);
+  padding: 0 var(--cell-w);
+}
+
+.vim-status-mode { background: var(--accent); color: var(--bg); padding: 0 var(--cell-w); font-weight: 700; }
+.vim-status-keys { color: var(--accent); min-width: calc(8 * var(--cell-w)); }
+.vim-status-help { margin-left: auto; color: var(--dim); }
+
+.vim-which-key {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--cell-h);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(28 * var(--cell-w)));
+  padding: calc(0.5 * var(--cell-h)) calc(2 * var(--cell-w));
+  background: #16191c;
+  border-top: 1px solid var(--line);
+}
+
+.vim-entry { display: flex; gap: var(--cell-w); }
+.vim-entry-group { color: var(--accent); }
+.vim-key { color: var(--accent); min-width: calc(4 * var(--cell-w)); font-weight: 700; }
+.vim-entry-group .vim-key { color: var(--fg); }
+
+.vim-hint {
+  position: fixed;
+  z-index: 10;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  padding: 0 0.5ch;
+  text-transform: uppercase;
+}
+
+.vim-help {
+  position: fixed;
+  inset: calc(3 * var(--cell-h)) calc(6 * var(--cell-w));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(4 * var(--cell-w));
+  padding: var(--cell-h) calc(3 * var(--cell-w));
+  background: #16191c;
+  border: 1px solid var(--line);
+  overflow: auto;
+  z-index: 20;
+}
+
+.vim-help-heading { color: var(--accent); border-bottom: 1px solid var(--line); margin-bottom: calc(0.5 * var(--cell-h)); }
+.vim-help-section .vim-key { min-width: calc(12 * var(--cell-w)); }
+.vim-menu-nested { padding-left: calc(2 * var(--cell-w)); }

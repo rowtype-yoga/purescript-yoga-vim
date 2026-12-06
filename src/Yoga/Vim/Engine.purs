@@ -17,7 +17,7 @@ import Type.Proxy (Proxy(..))
 import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
-import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isTypingTarget, onDocumentKeydown, visiblePosition)
+import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isSingleLineInput, isTypingTarget, onDocumentKeydown, visiblePosition)
 import Yoga.Vim.Grammar (Command(..), Key, Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
 import Yoga.Vim.Menu (Lookup(..), Menu, entries, groupWithLabel, isEmpty, lookup, menu)
@@ -43,7 +43,7 @@ handleKey env = onDocumentKeydown \event -> do
   typing <- maybe (pure false) isTypingTarget (target (toEvent event))
   mode <- env.readMode
   if ignored event then pure unit
-  else if typing then leaveTextFieldOnEscape event
+  else if typing then leaveTextField event
   else stepIn env mode (key event) (preventDefault (toEvent event))
   where
   ignored event = ctrlKey event || metaKey event || altKey event || Array.elem (key event) modifierKeys
@@ -133,7 +133,12 @@ visibleHints current = do
 focusItem :: ItemId -> Snapshot -> Effect Unit
 focusItem item current = traverse_ focusElement (elementOf item current)
 
-leaveTextFieldOnEscape :: KeyboardEvent -> Effect Unit
-leaveTextFieldOnEscape event = when (key event == "Escape") do
-  item <- maybe (pure Nothing) closestItem (target (toEvent event))
-  for_ item \element -> preventDefault (toEvent event) *> focusElement element
+-- | `Escape` leaves any text field for its item, `Enter` leaves single-line inputs.
+leaveTextField :: KeyboardEvent -> Effect Unit
+leaveTextField event = do
+  singleLine <- maybe (pure false) isSingleLineInput eventTarget
+  when (key event == "Escape" || key event == "Enter" && singleLine) do
+    item <- maybe (pure Nothing) closestItem eventTarget
+    for_ item \element -> preventDefault (toEvent event) *> focusElement element
+  where
+  eventTarget = target (toEvent event)

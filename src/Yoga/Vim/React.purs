@@ -25,7 +25,7 @@ import Yoga.Vim.Engine (Mode(..), handleKey)
 import Yoga.Vim.Overlay (overlays)
 import Yoga.Vim.Menu (Menu)
 import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), Registry, register)
-import Yoga.Vim.Registry (VimAction, Dispatch) as Exports
+import Yoga.Vim.Registry (VimAction, VimActionR, Dispatch) as Exports
 import Yoga.Vim.Registry as Registry
 import Yoga.Vim.Tree (ContainerId, ItemId, Layout(..))
 

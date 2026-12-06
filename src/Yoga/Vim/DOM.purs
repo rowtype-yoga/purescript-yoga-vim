@@ -2,6 +2,7 @@
 module Yoga.Vim.DOM
   ( focusedItemId
   , isTypingTarget
+  , isSingleLineInput
   , closestItem
   , firstEditableWithin
   , focusElement
@@ -33,6 +34,12 @@ isTypingTarget :: EventTarget -> Effect Boolean
 isTypingTarget = runEffectFn1 isTypingTargetImpl
 
 foreign import isTypingTargetImpl :: EffectFn1 EventTarget Boolean
+
+-- | `Enter` leaves single-line inputs, like `Escape` leaves any text field.
+isSingleLineInput :: EventTarget -> Effect Boolean
+isSingleLineInput = runEffectFn1 isSingleLineInputImpl
+
+foreign import isSingleLineInputImpl :: EffectFn1 EventTarget Boolean
 
 closestItem :: EventTarget -> Effect (Maybe Element)
 closestItem target = runEffectFn1 closestItemImpl target <#> toMaybe

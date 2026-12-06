@@ -5,7 +5,7 @@
   "scripts": {
     "build": "spago build",
     "test": "spago test",
-    "demo": "spago build && bun demo/index.html"
+    "demo": "spago build -p yoga-vim-demo && bun --port 4173 demo/index.html"
   },
   "dependencies": {
     "react": "^19.2.4",

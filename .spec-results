@@ -1,0 +1,114 @@
+[
+  [
+    "Yoga.Vim.Grammar motions G jumps to the last",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar motions a count may contain zeros after the first digit",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar motions a count repeats the motion",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar motions a leading zero is not a count",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar motions arrow keys are motions too",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar motions gg waits for the second g",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar motions j moves down once",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators 3yy yanks three lines",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators an operator waits for its motion",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators counts before and after the operator multiply",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators d2j deletes along a motion",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators dG deletes to the end",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators dd deletes the current line",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar operators mixed operators are wrong",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar single keys reads the non-grammar commands",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ],
+  [
+    "Yoga.Vim.Grammar single keys unknown keys are wrong",
+    {
+      "timestamp": "1796552337443.0",
+      "success": true
+    }
+  ]
+]

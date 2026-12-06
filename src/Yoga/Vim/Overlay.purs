@@ -3,31 +3,38 @@ module Yoga.Vim.Overlay (overlays) where
 
 import Prelude hiding (div)
 
+import Data.Maybe (Maybe(..))
 import Data.Tuple.Nested ((/\))
 import Data.String (joinWith)
 import React.Basic (JSX, fragment)
 import Yoga.React.DOM (css, text)
 import Yoga.React.DOM.HTML (div, span)
+import Yoga.Vim.CodeMirror (VimMode(..))
 import Yoga.Vim.Engine (Mode(..))
 import Yoga.Vim.Grammar (Key)
 import Yoga.Vim.Hints (Hint)
 import Yoga.Vim.Menu (EntryView(..), Menu, entries, view)
 
-overlays :: Mode -> JSX
-overlays mode = fragment [ panelFor mode, statusLine mode ]
+-- | `textMode` is the vim mode of the focused text field, if one has focus.
+overlays :: Mode -> Maybe VimMode -> JSX
+overlays mode textMode = fragment [ panelFor mode, statusLine mode textMode ]
 
-statusLine :: Mode -> JSX
-statusLine mode = div { className: "vim-status" }
+-- | Shows which of the two vims has the keys: the app's, or the text field's.
+statusLine :: Mode -> Maybe VimMode -> JSX
+statusLine mode textMode = div { className: "vim-status" }
   [ span { className: "vim-status-mode" } (text modeName)
   , span { className: "vim-status-keys" } (text typed)
   , span { className: "vim-status-help" } (text "? for help")
   ]
   where
-  modeName /\ typed = case mode of
-    Normal pending -> "NORMAL" /\ showKeys pending
-    Leader path _ -> "LEADER" /\ showKeys ([ " " ] <> path)
-    Hinting typedHint _ -> "HINT" /\ typedHint
-    Helping _ -> "HELP" /\ ""
+  modeName /\ typed = case textMode, mode of
+    Just VimInsert, _ -> "TEXT INSERT" /\ ""
+    Just VimVisual, _ -> "TEXT VISUAL" /\ ""
+    Just VimNormal, _ -> "TEXT NORMAL" /\ ""
+    Nothing, Normal pending -> "NORMAL" /\ showKeys pending
+    Nothing, Leader path _ -> "LEADER" /\ showKeys ([ " " ] <> path)
+    Nothing, Hinting typedHint _ -> "HINT" /\ typedHint
+    Nothing, Helping _ -> "HELP" /\ ""
 
 panelFor :: Mode -> JSX
 panelFor = case _ of

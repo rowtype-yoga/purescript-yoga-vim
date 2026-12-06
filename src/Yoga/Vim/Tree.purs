@@ -1,6 +1,6 @@
 module Yoga.Vim.Tree
-  ( ItemId
-  , ContainerId
+  ( ItemId(..)
+  , ContainerId(..)
   , Layout(..)
   , Tree(..)
   , Place
@@ -16,18 +16,29 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (findMap)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Newtype (class Newtype)
 import Data.Ord (abs)
 import Yoga.Vim.Grammar (Count(..), Motion(..), Target(..))
 
-type ItemId = String
+newtype ItemId = ItemId String
 
-type ContainerId = String
+derive instance Newtype ItemId _
+derive newtype instance Eq ItemId
+derive newtype instance Ord ItemId
+derive newtype instance Show ItemId
+
+newtype ContainerId = ContainerId String
+
+derive instance Newtype ContainerId _
+derive newtype instance Eq ContainerId
+derive newtype instance Ord ContainerId
+derive newtype instance Show ContainerId
 
 data Layout = Vertical | Horizontal
 
 derive instance Eq Layout
 
--- | Everything that can be focused, in document order. Containers decide which motions move indicesFrom their children.
+-- | Everything that can be focused, in document order. Containers decide which motions move between their children.
 data Tree = Item ItemId | Container { id :: ContainerId, layout :: Layout } (Array Tree)
 
 -- | Where an item sits, so focus can find its way back after the item is gone.

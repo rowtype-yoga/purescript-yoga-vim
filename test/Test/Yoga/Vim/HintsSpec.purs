@@ -6,6 +6,7 @@ import Data.Array as Array
 import Test.Spec (Spec, describe, it)
 import Test.Spec.Assertions (fail, shouldEqual)
 import Yoga.Vim.Hints (HintStep(..), choose, labelsFor)
+import Yoga.Vim.Tree (ItemId(..))
 
 spec :: Spec Unit
 spec = describe "Yoga.Vim.Hints" do
@@ -16,11 +17,11 @@ spec = describe "Yoga.Vim.Hints" do
     Array.length (labelsFor 20) `shouldEqual` 20
   it "a full label chooses its item" do
     case choose "as" hints of
-      Chosen item -> item `shouldEqual` "second"
+      Chosen item -> item `shouldEqual` ItemId "second"
       _ -> fail "expected Chosen"
   it "a prefix narrows" do
     case choose "a" hints of
-      Narrowed remaining -> (remaining <#> _.item) `shouldEqual` [ "first", "second" ]
+      Narrowed remaining -> (remaining <#> _.item) `shouldEqual` [ ItemId "first", ItemId "second" ]
       _ -> fail "expected Narrowed"
   it "a typo ends hinting" do
     case choose "x" hints of
@@ -28,7 +29,7 @@ spec = describe "Yoga.Vim.Hints" do
       _ -> fail "expected NoHint"
   where
   hints =
-    [ { label: "aa", item: "first", left: 0.0, top: 0.0 }
-    , { label: "as", item: "second", left: 0.0, top: 0.0 }
-    , { label: "sa", item: "third", left: 0.0, top: 0.0 }
+    [ { label: "aa", item: ItemId "first", left: 0.0, top: 0.0 }
+    , { label: "as", item: ItemId "second", left: 0.0, top: 0.0 }
+    , { label: "sa", item: ItemId "third", left: 0.0, top: 0.0 }
     ]

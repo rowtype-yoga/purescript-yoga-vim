@@ -3,55 +3,19 @@ import { EditorView, keymap, drawSelection } from "@codemirror/view";
 import { history, defaultKeymap, historyKeymap } from "@codemirror/commands";
 import { vim, getCM, Vim } from "@replit/codemirror-vim";
 
-const vimStateOf = (view) => getCM(view)?.state?.vim;
+export const vimExtension = vim();
 
-const isPending = (vimState) => {
-  const input = vimState.inputState;
-  return Boolean(
-    input.operator || input.keyBuffer.length || input.prefixRepeat.length || input.motionRepeat.length
-  );
-};
+export const historyExtension = [history(), keymap.of(historyKeymap)];
 
-// Keys that leave the editor while vim is in normal mode with nothing pending.
-const boundaryKeys = ({ onExit, multiline }) =>
-  Prec.highest(
-    EditorView.domEventHandlers({
-      keydown(event, view) {
-        const vimState = vimStateOf(view);
-        if (!multiline && event.key === "Enter") {
-          event.preventDefault();
-          onExit("leave");
-          return true;
-        }
-        if (!vimState || vimState.insertMode || vimState.visualMode || isPending(vimState)) return false;
-        if (event.ctrlKey || event.metaKey || event.altKey) return false;
-        const { doc, selection } = view.state;
-        const line = doc.lineAt(selection.main.head).number;
-        const exit =
-          event.key === "Escape" ? "leave"
-          : event.key === "j" && line === doc.lines ? "down"
-          : event.key === "k" && line === 1 ? "up"
-          : null;
-        if (exit === null) return false;
-        event.preventDefault();
-        onExit(exit);
-        return true;
-      },
-    })
-  );
+export const defaultKeymapExtension = keymap.of(defaultKeymap);
 
-// Empty fields have nothing to do in normal mode, so they start in insert mode.
-const insertWhenEmpty = EditorView.domEventHandlers({
-  focus(_event, view) {
-    if (view.state.doc.length === 0) {
-      const cm = getCM(view);
-      if (cm && !vimStateOf(view)?.insertMode) Vim.handleKey(cm, "i", "mapping");
-    }
-    return false;
-  },
-});
+export const drawSelectionExtension = drawSelection();
 
-const gridTheme = EditorView.theme({
+export const lineWrappingExtension = EditorView.lineWrapping;
+
+export const singleLineExtension = EditorState.transactionFilter.of((tr) => (tr.newDoc.lines > 1 ? [] : tr));
+
+export const gridThemeExtension = EditorView.theme({
   "&": { backgroundColor: "transparent", color: "inherit", fontSize: "inherit" },
   "&.cm-focused": { outline: "1px solid var(--accent, currentColor)" },
   ".cm-content": { fontFamily: "inherit", padding: "0", caretColor: "currentColor" },
@@ -61,34 +25,51 @@ const gridTheme = EditorView.theme({
   "&:not(.cm-focused) .cm-fat-cursor": { background: "none !important", outline: "none !important" },
 });
 
-export const mountEditorImpl = (parent, { initial, multiline, onChange, onExit, onBlur }) => {
-  const view = new EditorView({
-    parent,
-    state: EditorState.create({
-      doc: initial,
-      extensions: [
-        boundaryKeys({ onExit, multiline }),
-        vim(),
-        insertWhenEmpty,
-        history(),
-        drawSelection(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
-        multiline ? EditorView.lineWrapping : EditorState.transactionFilter.of((tr) => (tr.newDoc.lines > 1 ? [] : tr)),
-        gridTheme,
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) onChange(update.state.doc.toString());
-          if (update.focusChanged && !update.view.hasFocus) onBlur();
-        }),
-      ],
-    }),
+// Runs before vim sees the key; the handler returns whether it took the key.
+export const keydownFirstImpl = (handler) =>
+  Prec.highest(EditorView.domEventHandlers({ keydown: (event) => handler(event) }));
+
+export const onDocChangeImpl = (handler) =>
+  EditorView.updateListener.of((update) => {
+    if (update.docChanged) handler(update.state.doc.toString());
   });
-  return view;
+
+export const onFocusChangeImpl = (handler) =>
+  EditorView.updateListener.of((update) => {
+    if (update.focusChanged) handler(update.view.hasFocus);
+  });
+
+export const mountEditorImpl = (parent, doc, extensions) =>
+  new EditorView({ parent, state: EditorState.create({ doc, extensions }) });
+
+export const onVimModeChangeImpl = (view, handler) => getCM(view).on("vim-mode-change", () => handler());
+
+export const vimStateImpl = (view) => {
+  const vimState = getCM(view).state.vim;
+  const input = vimState.inputState;
+  return {
+    insertMode: Boolean(vimState.insertMode),
+    visualMode: Boolean(vimState.visualMode),
+    operator: input.operator ?? null,
+    keyBuffer: input.keyBuffer,
+    prefixRepeat: input.prefixRepeat,
+    motionRepeat: input.motionRepeat,
+  };
 };
 
-export const setValueImpl = (view, value) => {
-  const current = view.state.doc.toString();
-  if (current !== value) view.dispatch({ changes: { from: 0, to: current.length, insert: value } });
+export const enterInsertModeImpl = (view) => Vim.handleKey(getCM(view), "i", "mapping");
+
+export const cursorImpl = (view) => {
+  const { doc, selection } = view.state;
+  return { line: doc.lineAt(selection.main.head).number, lineCount: doc.lines };
 };
+
+export const documentTextImpl = (view) => view.state.doc.toString();
+
+export const replaceDocumentImpl = (view, text) =>
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+
+export const hasFocusImpl = (view) => view.hasFocus;
 
 export const focusEditorImpl = (view) => view.focus();
 

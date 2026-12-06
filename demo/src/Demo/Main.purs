@@ -20,7 +20,7 @@ import Web.HTML.Window (document)
 import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, img, p, span)
 import Yoga.Vim.Menu (Menu, action, group, menu)
-import Yoga.Vim.React (VimActionR, vimItem, vimList, vimRoot, vimRow, vimTextField)
+import Yoga.Vim.React (ContainerId(..), ItemId(..), VimActionR, vimItem, vimList, vimRoot, vimRow, vimTextField)
 
 main :: Effect Unit
 main = do
@@ -29,27 +29,27 @@ main = do
     reactRoot <- createRoot element
     renderRoot reactRoot (app unit)
 
-type Card = { id :: String, title :: String, detail :: Detail }
+type Card = { id :: ItemId, title :: String, detail :: Detail }
 
 data Detail = Plain | Picture String | Quote String | Notes String
 
-type Column = { id :: String, title :: String, key :: String, cards :: Array Card }
+type Column = { id :: ContainerId, title :: String, key :: String, cards :: Array Card }
 
 type Board =
   { columns :: Array Column
   , register :: Array Card
-  , editing :: Maybe String
+  , editing :: Maybe ItemId
   , nextId :: Int
   , showGrid :: Boolean
   }
 
 type BoardAction = VimActionR
-  ( rename :: { card :: String, title :: String }
-  , archive :: String
-  , moveTo :: { card :: String, column :: String }
+  ( rename :: { card :: ItemId, title :: String }
+  , archive :: ItemId
+  , moveTo :: { card :: ItemId, column :: ContainerId }
   , addCard :: Unit
   , toggleGrid :: Unit
-  , editNotes :: { card :: String, text :: String }
+  , editNotes :: { card :: ItemId, text :: String }
   )
 
 type Send = Variant BoardAction -> Effect Unit
@@ -65,7 +65,7 @@ app = unsafePerformEffect do
               [ h1 {} "release.board"
               , p { className: "subtitle" } "A keyboard-first board. Press ? to see every key."
               ]
-          , vimRow { id: "board" } (board.columns <#> columnView board send)
+          , vimRow { id: ContainerId "board" } (board.columns <#> columnView board send)
           ]
       ]
   where
@@ -147,7 +147,7 @@ update = match
   mapColumns f board = board { columns = map f board.columns }
 
   pasteAfter after board = do
-    let copies = Array.mapWithIndex (\offset card -> card { id = "card-" <> show (board.nextId + offset) }) board.register
+    let copies = Array.mapWithIndex (\offset card -> card { id = freshId (board.nextId + offset) }) board.register
     let insertAfter cards = case Array.findIndex (\card -> card.id == after) cards of
           Just index -> Array.take (index + 1) cards <> copies <> Array.drop (index + 1) cards
           Nothing -> cards
@@ -159,38 +159,40 @@ update = match
       if column.id == target then column { cards = Array.snoc column.cards card } else column
 
   addCard board = do
-    let id = "card-" <> show board.nextId
+    let id = freshId board.nextId
     let fresh = { id, title: "", detail: Plain }
-    (mapColumns (\column -> if column.id == "todo" then column { cards = Array.cons fresh column.cards } else column) board)
+    (mapColumns (\column -> if column.id == ContainerId "todo" then column { cards = Array.cons fresh column.cards } else column) board)
       { nextId = board.nextId + 1, editing = Just id }
+
+  freshId number = ItemId ("card-" <> show number)
 
 initialBoard :: Board
 initialBoard =
   { columns:
-      [ { id: "todo"
+      [ { id: ContainerId "todo"
         , title: "Todo"
         , key: "t"
         , cards:
-            [ { id: "pitch", title: "Write the pitch", detail: Quote "The keyboard ergonomics of a TUI, with everything the web can show." }
-            , { id: "codemirror", title: "CodeMirror with vim mode", detail: Notes "Inside here vim is CodeMirror's.\nEsc in normal mode returns to the card.\nj on the last line moves on to the next card." }
-            , { id: "which-key", title: "Which-key after a pause", detail: Plain }
-            , { id: "grid", title: "vimGrid container", detail: Plain }
+            [ { id: ItemId "pitch", title: "Write the pitch", detail: Quote "The keyboard ergonomics of a TUI, with everything the web can show." }
+            , { id: ItemId "codemirror", title: "CodeMirror with vim mode", detail: Notes "Inside here vim is CodeMirror's.\nEsc in normal mode returns to the card.\nj on the last line moves on to the next card." }
+            , { id: ItemId "which-key", title: "Which-key after a pause", detail: Plain }
+            , { id: ItemId "grid", title: "vimGrid container", detail: Plain }
             ]
         }
-      , { id: "doing"
+      , { id: ContainerId "doing"
         , title: "Doing"
         , key: "w"
         , cards:
-            [ { id: "hints", title: "Jump hints with f", detail: Picture "https://picsum.photos/seed/yoga-vim/480/200" }
-            , { id: "restore", title: "Focus after dd", detail: Plain }
+            [ { id: ItemId "hints", title: "Jump hints with f", detail: Picture "https://picsum.photos/seed/yoga-vim/480/200" }
+            , { id: ItemId "restore", title: "Focus after dd", detail: Plain }
             ]
         }
-      , { id: "done"
+      , { id: ContainerId "done"
         , title: "Done"
         , key: "d"
         , cards:
-            [ { id: "grammar", title: "count operator motion", detail: Plain }
-            , { id: "menus", title: "SPC menus that merge", detail: Plain }
+            [ { id: ItemId "grammar", title: "count operator motion", detail: Plain }
+            , { id: ItemId "menus", title: "SPC menus that merge", detail: Plain }
             ]
         }
       ]

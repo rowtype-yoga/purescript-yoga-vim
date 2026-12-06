@@ -12,9 +12,10 @@ import Data.Maybe (Maybe(..), isJust)
 import Data.String.CodeUnits (singleton, toCharArray)
 import Data.String.Pattern (Pattern(..))
 import Data.String as String
+import Yoga.Vim.Tree (ItemId)
 
 -- | A label typed to jump to an item, shown at the item's position.
-type Hint = { label :: String, item :: String, left :: Number, top :: Number }
+type Hint = { label :: String, item :: ItemId, left :: Number, top :: Number }
 
 -- | Home-row labels: single letters while they suffice, then pairs.
 labelsFor :: Int -> Array String
@@ -28,7 +29,7 @@ labelsFor count
 homeRow :: Array String
 homeRow = toCharArray "asdfghjkl" <#> singleton
 
-data HintStep = Chosen String | Narrowed (Array Hint) | NoHint
+data HintStep = Chosen ItemId | Narrowed (Array Hint) | NoHint
 
 -- | Narrows hints by what was typed; a full label chooses its item.
 choose :: String -> Array Hint -> HintStep

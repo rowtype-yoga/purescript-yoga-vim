@@ -7,8 +7,8 @@ module Yoga.Vim.DOM
   , closestItem
   , firstEditableWithin
   , focusElement
-  , isConnected
-  , sortInDocumentOrder
+  , VimElement(..)
+  , vimElementsInDocumentOrder
   , Position
   , visiblePosition
   , flushSync
@@ -17,69 +17,83 @@ module Yoga.Vim.DOM
 
 import Prelude
 
-import Data.Maybe (Maybe)
+import Data.Array as Array
+import Data.Maybe (Maybe(..), isJust)
 import Data.Nullable (Nullable, toMaybe)
+import Data.Traversable (traverse)
 import Effect (Effect)
 import Effect.Uncurried (EffectFn1, EffectFn2, mkEffectFn1, runEffectFn1, runEffectFn2)
 import Web.DOM (Element)
+import Web.DOM.Element as Element
 import Web.Event.EventTarget (EventTarget)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
+import Yoga.Vim.Tree (ContainerId(..), ItemId(..))
 
-focusedItemId :: Effect (Maybe String)
-focusedItemId = focusedItemIdImpl <#> toMaybe
+focusedItemId :: Effect (Maybe ItemId)
+focusedItemId = do
+  active <- activeElement
+  item <- join <$> traverse (closest itemSelector <<< Element.toEventTarget) active
+  id <- join <$> traverse (attribute itemAttribute) item
+  pure (ItemId <$> id)
 
-foreign import focusedItemIdImpl :: Effect (Nullable String)
-
--- | Typing targets keep their keys, apart from `Escape` which leaves them.
+-- | Typing targets keep their keys, apart from the keys that leave them.
 isTypingTarget :: EventTarget -> Effect Boolean
-isTypingTarget = runEffectFn1 isTypingTargetImpl
-
-foreign import isTypingTargetImpl :: EffectFn1 EventTarget Boolean
+isTypingTarget target = closest editableSelector target <#> isJust
 
 -- | `Enter` leaves single-line inputs, like `Escape` leaves any text field.
 isSingleLineInput :: EventTarget -> Effect Boolean
-isSingleLineInput = runEffectFn1 isSingleLineInputImpl
+isSingleLineInput = runEffectFn1 isInputElementImpl
 
-foreign import isSingleLineInputImpl :: EffectFn1 EventTarget Boolean
+foreign import isInputElementImpl :: EffectFn1 EventTarget Boolean
 
 -- | CodeMirror runs its own vim, and decides itself when to hand keys back.
 isInsideCodeMirror :: EventTarget -> Effect Boolean
-isInsideCodeMirror = runEffectFn1 isInsideCodeMirrorImpl
-
-foreign import isInsideCodeMirrorImpl :: EffectFn1 EventTarget Boolean
+isInsideCodeMirror target = closest codeMirrorSelector target <#> isJust
 
 closestItem :: EventTarget -> Effect (Maybe Element)
-closestItem target = runEffectFn1 closestItemImpl target <#> toMaybe
-
-foreign import closestItemImpl :: EffectFn1 EventTarget (Nullable Element)
+closestItem = closest itemSelector
 
 firstEditableWithin :: Element -> Effect (Maybe Element)
-firstEditableWithin element = runEffectFn1 firstEditableWithinImpl element <#> toMaybe
+firstEditableWithin element = runEffectFn2 querySelectorWithinImpl enterableSelector element <#> toMaybe
 
-foreign import firstEditableWithinImpl :: EffectFn1 Element (Nullable Element)
+foreign import querySelectorWithinImpl :: EffectFn2 Selector Element (Nullable Element)
 
 focusElement :: Element -> Effect Unit
 focusElement = runEffectFn1 focusElementImpl
 
 foreign import focusElementImpl :: EffectFn1 Element Unit
 
-isConnected :: Element -> Effect Boolean
-isConnected = runEffectFn1 isConnectedImpl
+data VimElement = ItemElement ItemId | ContainerElement ContainerId
 
-foreign import isConnectedImpl :: EffectFn1 Element Boolean
+-- | Every mounted list, row and item, in the order they appear on the page.
+vimElementsInDocumentOrder :: Effect (Array VimElement)
+vimElementsInDocumentOrder = do
+  elements <- runEffectFn1 querySelectorAllImpl vimElementSelector
+  Array.catMaybes <$> traverse vimElementOf elements
+  where
+  vimElementOf element = do
+    item <- attribute itemAttribute element
+    container <- attribute containerAttribute element
+    pure case item, container of
+      Just id, _ -> Just (ItemElement (ItemId id))
+      _, Just id -> Just (ContainerElement (ContainerId id))
+      _, _ -> Nothing
 
-sortInDocumentOrder :: forall a. (a -> Element) -> Array a -> Effect (Array a)
-sortInDocumentOrder = runEffectFn2 sortInDocumentOrderImpl
-
-foreign import sortInDocumentOrderImpl :: forall a. EffectFn2 (a -> Element) (Array a) (Array a)
+foreign import querySelectorAllImpl :: EffectFn1 Selector (Array Element)
 
 type Position = { left :: Number, top :: Number }
 
 -- | Where an element starts on screen, if any of it is in the viewport.
 visiblePosition :: Element -> Effect (Maybe Position)
-visiblePosition element = runEffectFn1 visibleRectImpl element <#> toMaybe
+visiblePosition element = do
+  rect <- runEffectFn1 boundingRectImpl element
+  viewport <- viewportImpl
+  let visible = rect.bottom > 0.0 && rect.right > 0.0 && rect.top < viewport.height && rect.left < viewport.width
+  pure if visible then Just { left: rect.left, top: rect.top } else Nothing
 
-foreign import visibleRectImpl :: EffectFn1 Element (Nullable Position)
+foreign import boundingRectImpl :: EffectFn1 Element { left :: Number, top :: Number, right :: Number, bottom :: Number }
+
+foreign import viewportImpl :: Effect { width :: Number, height :: Number }
 
 -- | Commits React updates before returning, so focus can be restored right after an action.
 flushSync :: Effect Unit -> Effect Unit
@@ -92,3 +106,43 @@ onDocumentKeydown :: (KeyboardEvent -> Effect Unit) -> Effect (Effect Unit)
 onDocumentKeydown handler = runEffectFn1 onDocumentKeydownImpl (mkEffectFn1 handler)
 
 foreign import onDocumentKeydownImpl :: EffectFn1 (EffectFn1 KeyboardEvent Unit) (Effect Unit)
+
+newtype Selector = Selector String
+
+newtype AttributeName = AttributeName String
+
+itemSelector :: Selector
+itemSelector = Selector "[data-vim-item]"
+
+itemAttribute :: AttributeName
+itemAttribute = AttributeName "data-vim-item"
+
+containerAttribute :: AttributeName
+containerAttribute = AttributeName "data-vim-container"
+
+vimElementSelector :: Selector
+vimElementSelector = Selector "[data-vim-item], [data-vim-container]"
+
+editableSelector :: Selector
+editableSelector = Selector "input, textarea, select, [contenteditable=''], [contenteditable='true'], .cm-editor"
+
+enterableSelector :: Selector
+enterableSelector = Selector "input, textarea, select, [contenteditable='true'], .cm-content"
+
+codeMirrorSelector :: Selector
+codeMirrorSelector = Selector ".cm-editor"
+
+activeElement :: Effect (Maybe Element)
+activeElement = activeElementImpl <#> toMaybe
+
+foreign import activeElementImpl :: Effect (Nullable Element)
+
+closest :: Selector -> EventTarget -> Effect (Maybe Element)
+closest selector target = runEffectFn2 closestImpl selector target <#> toMaybe
+
+foreign import closestImpl :: EffectFn2 Selector EventTarget (Nullable Element)
+
+attribute :: AttributeName -> Element -> Effect (Maybe String)
+attribute name element = runEffectFn2 attributeImpl name element <#> toMaybe
+
+foreign import attributeImpl :: EffectFn2 AttributeName Element (Nullable String)

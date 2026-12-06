@@ -10,12 +10,13 @@ module Yoga.Vim.React
 import Prelude hiding (div)
 
 import Data.Maybe (Maybe(..))
+import Data.Newtype (un)
 import Data.Nullable (Nullable, null)
 import Data.Tuple.Nested ((/\))
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
 import React.Basic (JSX, provider)
-import React.Basic.Hooks (Component, component, readRef, readRefMaybe, useContext, useEffect, useEffectAlways, useEffectOnce, useRef, useState', writeRef)
+import React.Basic.Hooks (component, readRef, readRefMaybe, useContext, useEffect, useEffectAlways, useEffectOnce, useRef, useState', writeRef)
 import React.Basic.Hooks as React
 import Web.DOM (Node) as DOM
 import Web.DOM.Element as Element
@@ -25,11 +26,12 @@ import Yoga.Vim.Engine (Mode(..), handleKey, run)
 import Yoga.Vim.Scope (Scope, scopeContext)
 import Yoga.Vim.Overlay (overlays)
 import Yoga.Vim.Menu (Menu)
-import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), register)
+import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), register, useRegistry)
 import Yoga.Vim.Registry (VimAction, VimActionR, Dispatch) as Exports
 import Yoga.Vim.TextField (vimTextField) as Exports
+import Yoga.Vim.Tree (ItemId(..), ContainerId(..)) as Exports
 import Yoga.Vim.Registry as Registry
-import Yoga.Vim.Tree (ContainerId, ItemId, Layout(..))
+import Yoga.Vim.Tree (ContainerId(..), ItemId(..), Layout(..))
 
 -- | Owns the keyboard: reads vim commands from every key press outside text fields. `menu` is the global `SPC` menu.
 vimRoot :: { menu :: Menu } -> Array JSX -> JSX
@@ -48,19 +50,18 @@ vimItem :: { id :: ItemId, menu :: Menu } -> Array JSX -> JSX
 vimItem { id, menu } children = itemComponent { id, menu, children }
 
 rootComponent :: { menu :: Menu, children :: Array JSX } -> JSX
-rootComponent = unsafePerformEffect mkRoot
-  where
-  mkRoot :: Component { menu :: Menu, children :: Array JSX }
-  mkRoot = do
-    registry <- Registry.new
-    component "VimRoot" \{ menu, children } -> React.do
-      mode /\ setModeState <- useState' (Normal [])
-      modeRef <- useRef (Normal [])
-      menuRef <- useRef menu
-      useEffectAlways (writeRef menuRef menu $> mempty)
-      let env = { registry, readMode: readRef modeRef, setMode: \next -> writeRef modeRef next *> setModeState next, globalMenu: readRef menuRef }
-      useEffectOnce (handleKey env)
-      pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env }) (children <> [ overlays mode ])
+rootComponent = unsafePerformEffect do
+  component "VimRoot" \{ menu, children } -> React.do
+    registry <- useRegistry
+    mode /\ setModeState <- useState' (Normal [])
+    textMode /\ setTextMode <- useState' Nothing
+    modeRef <- useRef (Normal [])
+    menuRef <- useRef menu
+    useEffectAlways (writeRef menuRef menu $> mempty)
+    let env = { registry, readMode: readRef modeRef, setMode: \next -> writeRef modeRef next *> setModeState next, globalMenu: readRef menuRef }
+    useEffectOnce (handleKey env)
+    pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode })
+      (children <> [ overlays mode textMode ])
 
 containerComponent :: { id :: ContainerId, layout :: Layout, dispatch :: Maybe Dispatch, children :: Array JSX } -> JSX
 containerComponent = unsafePerformEffect do
@@ -71,9 +72,9 @@ containerComponent = unsafePerformEffect do
     useEffectAlways (writeRef dispatchRef dispatch $> mempty)
     useEffect id do
       registerElement scope elementRef \element ->
-        { id, parent: scope >>= _.parent, element, node: ContainerNode { layout, dispatch: readRef dispatchRef } }
+        { parent: scope >>= _.parent, element, node: ContainerNode { id, layout, dispatch: readRef dispatchRef } }
     pure $ provider scopeContext (scope <#> _ { parent = Just id })
-      [ div { ref: reactRef elementRef, className: classFor layout, "data-vim-container": id } children ]
+      [ div { ref: reactRef elementRef, className: classFor layout, "data-vim-container": un ContainerId id } children ]
   where
   classFor = case _ of
     Vertical -> "vim-list"
@@ -88,8 +89,8 @@ itemComponent = unsafePerformEffect do
     useEffectAlways (writeRef menuRef menu $> mempty)
     useEffect id do
       registerElement scope elementRef \element ->
-        { id, parent: scope >>= _.parent, element, node: ItemNode { menu: readRef menuRef } }
-    pure $ div { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": id } children
+        { parent: scope >>= _.parent, element, node: ItemNode { id, menu: readRef menuRef } }
+    pure $ div { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id } children
 
 registerElement :: Maybe Scope -> React.Ref (Nullable DOM.Node) -> (Element.Element -> Registry.Entry) -> Effect (Effect Unit)
 registerElement scope elementRef entryFor = do

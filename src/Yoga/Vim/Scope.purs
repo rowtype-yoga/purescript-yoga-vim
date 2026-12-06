@@ -13,13 +13,15 @@ import React.Basic (ReactContext, createContext)
 import Yoga.Vim.CodeMirror (VimMode)
 import Yoga.Vim.Grammar (Command)
 import Yoga.Vim.Registry (Registry)
-import Yoga.Vim.Tree (ContainerId)
+import Data.Set (Set)
+import Yoga.Vim.Tree (ContainerId, ItemId)
 
 type Scope =
   { registry :: Registry
   , parent :: Maybe ContainerId
   , perform :: Command -> Effect Unit
   , reportTextMode :: Maybe VimMode -> Effect Unit
+  , hidden :: Set ItemId
   }
 
 scopeContext :: ReactContext (Maybe Scope)

@@ -156,6 +156,7 @@ html, body {
 .vim-status-mode { background: var(--accent); color: var(--bg); padding: 0 var(--cell-w); font-weight: 700; }
 .vim-status-keys { color: var(--accent); min-width: calc(8 * var(--cell-w)); }
 .vim-status-help { margin-left: auto; color: var(--dim); }
+.vim-status-filter { color: var(--dim); }
 
 /* vim's `:` and `/` prompt from text fields, one row in the status line. */
 .vim-status-command:empty { display: none; }

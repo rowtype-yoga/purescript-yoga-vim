@@ -11,27 +11,34 @@ import Yoga.React.DOM (css, text)
 import Yoga.React.DOM.HTML (div, span)
 import Yoga.Vim.CodeMirror (VimMode(..))
 import Yoga.Vim.Engine (Mode(..))
+import Yoga.Vim.Filter (Filter)
 import Yoga.Vim.Grammar (Key)
 import Yoga.Vim.Hints (Hint)
 import Yoga.Vim.Menu (EntryView(..), Menu, entries, view)
 
--- | `textMode` is the vim mode of the focused text field, if one has focus.
-overlays :: Mode -> Maybe VimMode -> JSX
-overlays mode textMode = fragment [ panelFor mode, statusLine mode textMode ]
+-- | `textMode` is the vim mode of the focused text field, if one has focus. `filter` is the list filter `/` left in place.
+overlays :: Mode -> Maybe VimMode -> Maybe Filter -> JSX
+overlays mode textMode filter = fragment [ panelFor mode, statusLine mode textMode filter ]
 
 -- | Shows which of the two vims has the keys: the app's, or the text field's.
-statusLine :: Mode -> Maybe VimMode -> JSX
-statusLine mode textMode = div { className: "vim-status" }
+statusLine :: Mode -> Maybe VimMode -> Maybe Filter -> JSX
+statusLine mode textMode filter = div { className: "vim-status" }
   [ span { className: "vim-status-mode" } (text modeName)
   , span { className: "vim-status-command" } ([] :: Array JSX)
   , span { className: "vim-status-keys" } (text typed)
+  , span { className: "vim-status-filter" } (text filterShown)
   , span { className: "vim-status-help" } (text "? for help")
   ]
   where
+  filterShown = case mode, filter of
+    Filtering _, _ -> ""
+    _, Just { query } -> "/" <> query <> "  Esc clears"
+    _, Nothing -> ""
   modeName /\ typed = case textMode, mode of
     Just VimInsert, _ -> "TEXT INSERT" /\ ""
     Just VimVisual, _ -> "TEXT VISUAL" /\ ""
     Just VimNormal, _ -> "TEXT NORMAL" /\ ""
+    Nothing, Filtering { query } -> "FILTER" /\ ("/" <> query <> "▏")
     Nothing, Normal pending -> "NORMAL" /\ showKeys pending
     Nothing, Leader path _ -> "LEADER" /\ showKeys ([ " " ] <> path)
     Nothing, Hinting typedHint _ -> "HINT" /\ typedHint
@@ -43,6 +50,7 @@ panelFor = case _ of
   Leader _ current -> whichKey current
   Hinting _ hints -> fragment (hints <#> hintBadge)
   Helping leader -> help leader
+  Filtering _ -> mempty
 
 whichKey :: Menu -> JSX
 whichKey current = div { className: "vim-which-key" } (entries current <#> view >>> entryRow)
@@ -69,6 +77,7 @@ help leader = div { className: "vim-help" }
     , "gg G" /\ "first, last"
     , "3j" /\ "counts repeat"
     , "f" /\ "jump with hints"
+    , "/" /\ "filter this list"
     ]
   actions =
     [ "dd 3dd d2j" /\ "delete"

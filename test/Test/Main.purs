@@ -5,6 +5,7 @@ import Prelude
 import Effect (Effect)
 import Test.Spec.Reporter (consoleReporter)
 import Test.Spec.Runner.Node (runSpecAndExitProcess)
+import Test.Yoga.Vim.FilterSpec as FilterSpec
 import Test.Yoga.Vim.GrammarSpec as GrammarSpec
 import Test.Yoga.Vim.HintsSpec as HintsSpec
 import Test.Yoga.Vim.HistorySpec as HistorySpec
@@ -20,3 +21,4 @@ main = runSpecAndExitProcess [ consoleReporter ] do
   HintsSpec.spec
   HistorySpec.spec
   TrailSpec.spec
+  FilterSpec.spec

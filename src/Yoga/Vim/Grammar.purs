@@ -71,6 +71,7 @@ data Command
   | Undo Count
   | Redo Count
   | Repeat Count
+  | StartFilter
 
 derive instance Eq Command
 
@@ -87,6 +88,7 @@ instance Show Command where
     Undo count -> "(Undo " <> show count <> ")"
     Redo count -> "(Redo " <> show count <> ")"
     Repeat count -> "(Repeat " <> show count <> ")"
+    StartFilter -> "StartFilter"
 
 -- | The result of reading the keys typed so far.
 data Step a = NeedMore | Done a | Wrong
@@ -118,6 +120,7 @@ readCommand count = case _ of
   [ "u" ] -> Done (Undo count)
   [ "<C-r>" ] -> Done (Redo count)
   [ "." ] -> Done (Repeat count)
+  [ "/" ] -> Done StartFilter
   keys -> case Array.uncons keys of
     Just { head, tail } | Just operator <- operatorFor head -> readOperation count operator tail
     _ -> readMotion keys <#> Move count

@@ -14,7 +14,8 @@ module Yoga.Vim.React
 
 import Prelude hiding (div)
 
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), maybe)
+import Data.Set as Set
 import Data.Newtype (un)
 import Data.Nullable (Nullable, null)
 import Data.Tuple.Nested ((/\))
@@ -69,8 +70,8 @@ vimRowWith { id } render = containerComponent { id, layout: Horizontal, dispatch
 vimItemWith :: { id :: ItemId, menu :: Menu } -> (ItemAttributes -> JSX) -> JSX
 vimItemWith { id, menu } render = keyed (un ItemId id) (itemComponent { id, menu, render })
 
--- | What makes an element a vim item: focusable, findable, and known to the focus tree through its ref.
-type ItemAttributes = { ref :: ReactRef, className :: String, tabIndex :: Int, "data-vim-item" :: String }
+-- | What makes an element a vim item: focusable, findable, and known to the focus tree through its ref. `hidden` is set while `/` filters it out.
+type ItemAttributes = { ref :: ReactRef, className :: String, tabIndex :: Int, "data-vim-item" :: String, hidden :: Boolean }
 
 type ContainerAttributes = { ref :: ReactRef, className :: String, "data-vim-container" :: String }
 
@@ -81,18 +82,23 @@ rootComponent = unsafePerformEffect do
     mode /\ setModeState <- useState' (Normal [])
     textMode /\ setTextMode <- useState' Nothing
     modeRef <- useRef (Normal [])
+    filter /\ setFilterState <- useState' Nothing
+    filterRef <- useRef Nothing
     lastChangeRef <- useRef Nothing
     latestProps <- useRef { menu, timeline }
     useEffectAlways (writeRef latestProps { menu, timeline } $> mempty)
-    let env = envFor { registry, modeRef, setModeState, lastChangeRef, latestProps }
+    let env = envFor { registry, modeRef, setModeState, filterRef, setFilterState, lastChangeRef, latestProps }
     useEffectOnce (handleKey env)
-    pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode })
-      ([ focusTrail ] <> children <> [ overlays mode textMode ])
+    let hidden = maybe Set.empty _.hidden filter
+    pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode, hidden })
+      ([ focusTrail ] <> children <> [ overlays mode textMode filter ])
   where
-  envFor { registry, modeRef, setModeState, lastChangeRef, latestProps } =
+  envFor { registry, modeRef, setModeState, filterRef, setFilterState, lastChangeRef, latestProps } =
     { registry
     , readMode: readRef modeRef
     , setMode: \next -> writeRef modeRef next *> setModeState next
+    , readFilter: readRef filterRef
+    , setFilter: \next -> writeRef filterRef next *> setFilterState next
     , globalMenu: readRef latestProps <#> _.menu
     , timeline:
         { undo: \count -> readRef latestProps >>= \props -> props.timeline.undo count
@@ -129,7 +135,8 @@ itemComponent = unsafePerformEffect do
     useEffect id do
       registerElement scope elementRef \element ->
         { parent: scope >>= _.parent, element, node: ItemNode { id, menu: readRef menuRef } }
-    pure $ render { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id }
+    let hidden = maybe false (_.hidden >>> Set.member id) scope
+    pure $ render { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id, hidden }
 
 registerElement :: Maybe Scope -> React.Ref (Nullable DOM.Node) -> (Element.Element -> Registry.Entry) -> Effect (Effect Unit)
 registerElement scope elementRef entryFor = do

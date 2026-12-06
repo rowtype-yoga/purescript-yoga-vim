@@ -19,24 +19,29 @@ import Type.Proxy (Proxy(..))
 import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
-import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isSingleLineInput, isTypingTarget, onDocumentKeydown, visiblePosition)
+import Data.Set as Set
+import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isSingleLineInput, isTypingTarget, onDocumentKeydown, textOf, visiblePosition)
+import Yoga.Vim.Filter (Edit(..), Filter, edit, matches)
 import Yoga.Vim.Grammar (Command(..), Count(..), Key, Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
 import Yoga.Vim.Menu (Lookup(..), Menu, entries, groupWithLabel, isEmpty, lookup, menu)
-import Yoga.Vim.Registry (Registry, Snapshot, VimAction, dispatchFor, elementOf, menuOf, snapshot)
+import Yoga.Vim.Registry (Registry, Snapshot, VimAction, dispatchFor, elementOf, itemsIn, menuOf, snapshot)
 import Yoga.Vim.Timeline (Timeline)
-import Yoga.Vim.Tree (ItemId, covered, itemNear, items, navigate, placeOf)
+import Yoga.Vim.Tree (ContainerId, ItemId, covered, itemNear, items, navigate, placeOf)
 
 data Mode
   = Normal (Array Key)
   | Leader (Array Key) Menu
   | Hinting String (Array Hint)
   | Helping Menu
+  | Filtering Filter
 
 type Env =
   { registry :: Registry
   , readMode :: Effect Mode
   , setMode :: Mode -> Effect Unit
+  , readFilter :: Effect (Maybe Filter)
+  , setFilter :: Maybe Filter -> Effect Unit
   , globalMenu :: Effect Menu
   , timeline :: Timeline
   , lastChange :: Effect (Maybe Change)
@@ -70,6 +75,7 @@ modifierKeys = [ "Shift", "Control", "Alt", "Meta", "CapsLock" ]
 
 stepIn :: Env -> Mode -> Key -> Effect Unit -> Effect Unit
 stepIn env mode pressed consume = case mode of
+  Normal [] | pressed == "Escape" -> env.readFilter >>= traverse_ \_ -> consume *> clearFilter env
   Normal pending -> case parse (pending <> [ pressed ]) of
     NeedMore -> consume *> env.setMode (Normal (pending <> [ pressed ]))
     Done command -> do
@@ -90,6 +96,35 @@ stepIn env mode pressed consume = case mode of
     Narrowed remaining -> env.setMode (Hinting (typed <> pressed) remaining)
     NoHint -> env.setMode (Normal [])
   Helping _ -> consume *> env.setMode (Normal [])
+  Filtering filter -> consume *> case edit pressed filter.query of
+    Typed query -> filterBy env filter.container query
+    Kept -> env.setMode (Normal [])
+    Cleared -> clearFilter env
+    Ignored -> pure unit
+
+-- | Hides the items of the list that don't match, and keeps focus on one that does.
+filterBy :: Env -> ContainerId -> String -> Effect Unit
+filterBy env container query = do
+  before <- snapshot env.registry
+  said <- traverse (\item -> textOf item.element <#> \text -> { id: item.id, text }) (itemsIn container before)
+  let filter = { container, query, hidden: Set.fromFoldable (said # Array.filter (not <<< matches query <<< _.text) <#> _.id) }
+  flushSync (env.setMode (Filtering filter) *> env.setFilter (Just filter))
+  focused <- focusedItemId
+  let onAHiddenItem = maybe true (flip Set.member filter.hidden) focused
+  let anyLeft = Array.length said > Set.size filter.hidden
+  when (onAHiddenItem && anyLeft) do
+    after <- snapshot env.registry
+    for_ (itemNear { container, index: 0 } after.tree) (flip focusItem after)
+
+-- | Shows every item again, and keeps focus in the list.
+clearFilter :: Env -> Effect Unit
+clearFilter env = do
+  filter <- env.readFilter
+  flushSync (env.setMode (Normal []) *> env.setFilter Nothing)
+  focusLost <- focusedItemId <#> isNothing
+  when focusLost do
+    after <- snapshot env.registry
+    for_ (filter >>= \{ container } -> itemNear { container, index: 0 } after.tree) (flip focusItem after)
 
 run :: Env -> Command -> Effect Unit
 run env = case _ of
@@ -113,7 +148,15 @@ run env = case _ of
   Redo count -> flushSync (env.timeline.redo count) >>= focusAfterTimeTravel env.registry
   Repeat (Count times) -> env.lastChange >>= traverse_ \change ->
     traverse_ (replay env) (Array.replicate times change)
+  StartFilter -> withFocused \focused current -> for_ (placeOf focused current.tree) \{ container } -> do
+    active <- env.readFilter
+    filterBy env container (continuing container active)
   where
+  -- `/` on a list that is already filtered carries on with its query, so it can be refined.
+  continuing container = case _ of
+    Just active | active.container == container -> active.query
+    _ -> ""
+
   withFocused :: (ItemId -> Snapshot -> Effect Unit) -> Effect Unit
   withFocused act = do
     current <- snapshot env.registry

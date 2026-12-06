@@ -10,6 +10,7 @@ module Yoga.Vim.DOM
   , closestItem
   , firstEditableWithin
   , focusElement
+  , textOf
   , commandLineElement
   , VimElement(..)
   , vimElementsInDocumentOrder
@@ -32,6 +33,7 @@ import Effect (Effect)
 import Effect.Uncurried (EffectFn1, EffectFn2, mkEffectFn1, runEffectFn1, runEffectFn2)
 import Web.DOM (Element)
 import Web.DOM.Element as Element
+import Web.DOM.Node as Node
 import Web.Event.EventTarget (EventTarget)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
 import Yoga.Vim.Tree (ContainerId(..), ItemId(..))
@@ -99,7 +101,11 @@ foreign import focusElementImpl :: EffectFn1 Element Unit
 -- | Items know whether they are selected, like the open tab (`aria-selected`).
 data VimElement = ItemElement { id :: ItemId, selected :: Boolean } | ContainerElement ContainerId
 
--- | Every mounted list, row and item, in the order they appear on the page.
+-- | What an item says, for `/` to match against.
+textOf :: Element -> Effect String
+textOf = Element.toNode >>> Node.textContent
+
+-- | Every mounted list, row and item, in the order they appear on the page. Items hidden by a filter are left out, so motions skip them.
 vimElementsInDocumentOrder :: Effect (Array VimElement)
 vimElementsInDocumentOrder = do
   elements <- runEffectFn1 querySelectorAllImpl vimElementSelector
@@ -159,7 +165,7 @@ containerAttribute :: AttributeName
 containerAttribute = AttributeName "data-vim-container"
 
 vimElementSelector :: Selector
-vimElementSelector = Selector "[data-vim-item], [data-vim-container]"
+vimElementSelector = Selector "[data-vim-item]:not([hidden]), [data-vim-container]"
 
 editableSelector :: Selector
 editableSelector = Selector "input, textarea, select, [contenteditable=''], [contenteditable='true'], .cm-editor"

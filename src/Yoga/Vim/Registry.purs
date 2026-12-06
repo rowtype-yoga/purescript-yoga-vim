@@ -12,6 +12,7 @@ module Yoga.Vim.Registry
   , register
   , snapshot
   , elementOf
+  , itemsIn
   , menuOf
   , dispatchFor
   ) where
@@ -82,6 +83,14 @@ snapshot (Registry ref) = do
   isSelected = case _ of
     ItemElement { selected } -> selected
     ContainerElement _ -> false
+
+-- | The items directly inside a list, hidden ones included, with their elements.
+itemsIn :: ContainerId -> Snapshot -> Array { id :: ItemId, element :: Element }
+itemsIn container { entries } = Array.mapMaybe itemOf (Array.fromFoldable (Map.values entries))
+  where
+  itemOf entry = case entry.node of
+    ItemNode { id } | entry.parent == Just container -> Just { id, element: entry.element }
+    _ -> Nothing
 
 elementOf :: ItemId -> Snapshot -> Maybe Element
 elementOf id { entries } = Map.lookup (ItemKey id) entries <#> _.element

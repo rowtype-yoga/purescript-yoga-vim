@@ -65,13 +65,13 @@ flightTimeFor outward travel
       Seconds (un Seconds leadingFlight + trailing * (un Seconds trailingFlight - un Seconds leadingFlight))
 
 leadingFlight :: Seconds
-leadingFlight = Seconds 0.05
+leadingFlight = Seconds 0.03
 
 trailingFlight :: Seconds
-trailingFlight = Seconds 0.18
+trailingFlight = Seconds 0.09
 
 middleFlight :: Seconds
-middleFlight = Seconds 0.1
+middleFlight = Seconds 0.05
 
 -- | A critically damped spring, solved exactly so any frame rate is stable. It is settled after roughly its flight time.
 springTowardsTarget :: Seconds -> Corner -> Corner

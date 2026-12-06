@@ -38,6 +38,7 @@ statusLine mode textMode filter = div { className: "vim-status" }
     Just VimInsert, _ -> "TEXT INSERT" /\ ""
     Just VimVisual, _ -> "TEXT VISUAL" /\ ""
     Just VimNormal, _ -> "TEXT NORMAL" /\ ""
+    Just VimCommand, _ -> "TEXT COMMAND" /\ ""
     Nothing, Filtering { query } -> "FILTER" /\ ("/" <> query <> "▏")
     Nothing, Confirming { question } -> "CONFIRM" /\ (question <> "  y/n")
     Nothing, Normal pending -> "NORMAL" /\ showKeys pending

@@ -40,7 +40,8 @@ foreign import data Editor :: Type
 
 foreign import data Extension :: Type
 
-data VimMode = VimNormal | VimInsert | VimVisual
+-- | `VimCommand` is the field's `:` or `/` prompt, which lives in the status line.
+data VimMode = VimNormal | VimInsert | VimVisual | VimCommand
 
 derive instance Eq VimMode
 

@@ -23,7 +23,7 @@ import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, 
 import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
 import Yoga.Vim.CodeMirror (Editor, VimMode(..), VimStatus, bottomPanelsIn, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, replaceDocument, singleLineExtension, vimExtension, vimStatus)
-import Yoga.Vim.DOM (closestItem, commandLineElement, focusElement)
+import Yoga.Vim.DOM (closestItem, commandLineElement, commandLineHasFocus, focusElement)
 import Yoga.Vim.Grammar (Key)
 import Yoga.Vim.Scope (Scope, scopeContext)
 
@@ -104,8 +104,11 @@ mountWithin host scope latestProps props editorRef = do
       when (text == "" && status.mode /= VimInsert) (enterInsertMode editor)
       reportModeOf editor
     else do
-      report Nothing
-      readRef latestProps >>= _.onBlur
+      prompting <- commandLineHasFocus
+      if prompting then report (Just VimCommand)
+      else do
+        report Nothing
+        readRef latestProps >>= _.onBlur
 
   reportModeOf editor = do
     focused <- hasFocus editor

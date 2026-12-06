@@ -17,6 +17,7 @@ module Yoga.Vim.DOM
   , press
   , scrollHalfPage
   , commandLineElement
+  , commandLineHasFocus
   , VimElement(..)
   , vimElementsInDocumentOrder
   , Position
@@ -102,6 +103,13 @@ commandLineElement :: Effect (Maybe Element)
 commandLineElement = runEffectFn1 querySelectorImpl commandLineSelector <#> toMaybe
 
 foreign import querySelectorImpl :: EffectFn1 Selector (Nullable Element)
+
+-- | Whether you are typing into a text field's `:` or `/` prompt.
+commandLineHasFocus :: Effect Boolean
+commandLineHasFocus = do
+  active <- activeElement
+  inside <- traverse (Element.toEventTarget >>> closest commandLineSelector) active
+  pure (isJust (join inside))
 
 focusElement :: Element -> Effect Unit
 focusElement = runEffectFn1 focusElementImpl

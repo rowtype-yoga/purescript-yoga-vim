@@ -101,7 +101,7 @@ wakeOnChanges onChange = do
   listener <- eventListener \_ -> onChange
   documentTarget <- window >>= document <#> HTMLDocument.toEventTarget
   windowTarget <- window <#> Window.toEventTarget
-  let subscriptions = [ documentTarget /\ "focusin", documentTarget /\ "focusout", documentTarget /\ "keyup", windowTarget /\ "scroll", windowTarget /\ "resize" ]
+  let subscriptions = [ documentTarget /\ "focusin", documentTarget /\ "focusout", documentTarget /\ "keydown", documentTarget /\ "keyup", windowTarget /\ "scroll", windowTarget /\ "resize" ]
   for_ subscriptions \(target /\ name) -> addEventListener (EventType name) listener true target
   pure (traverse_ (\(target /\ name) -> removeEventListener (EventType name) listener true target) subscriptions)
 

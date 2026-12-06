@@ -15,7 +15,7 @@ import Data.Nullable (Nullable, null)
 import Data.Tuple.Nested ((/\))
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
-import React.Basic (JSX, provider)
+import React.Basic (JSX, keyed, provider)
 import React.Basic.Hooks (component, readRef, readRefMaybe, useContext, useEffect, useEffectAlways, useEffectOnce, useRef, useState', writeRef)
 import React.Basic.Hooks as React
 import Web.DOM (Node) as DOM
@@ -48,9 +48,9 @@ vimList { id, dispatch } children = containerComponent { id, layout: Vertical, d
 vimRow :: { id :: ContainerId } -> Array JSX -> JSX
 vimRow { id } children = containerComponent { id, layout: Horizontal, dispatch: Nothing, children }
 
--- | Something that can be focused. Its `menu` appears under `SPC m` while it has focus.
+-- | Something that can be focused. Its `menu` appears under `SPC m` while it has focus. Keyed by its id, so its DOM node and focus follow the item when lists change.
 vimItem :: { id :: ItemId, menu :: Menu } -> Array JSX -> JSX
-vimItem { id, menu } children = itemComponent { id, menu, children }
+vimItem { id, menu } children = keyed (un ItemId id) (itemComponent { id, menu, children })
 
 rootComponent :: { menu :: Menu, timeline :: Timeline, children :: Array JSX } -> JSX
 rootComponent = unsafePerformEffect do

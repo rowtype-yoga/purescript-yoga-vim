@@ -88,19 +88,17 @@ html, body {
   border-left: var(--cell-w) solid transparent;
 }
 
-/* The highlight is one block flying between items, drawn behind the content. */
+/* The highlight is one block flying between items. It inverts whatever is under it, so text and block can never disagree. */
 .vim-focus-trail {
-  background: var(--focus-bg);
-  z-index: 0;
+  background: var(--fg);
+  mix-blend-mode: difference;
+  z-index: 2;
 }
 
-.title, .vim-row {
+/* Pictures stay above the block, so they never invert. */
+.card-picture {
   position: relative;
-  z-index: 1;
-}
-
-.vim-item:focus {
-  color: var(--focus-fg);
+  z-index: 3;
 }
 
 .vim-item:focus-within:not(:focus) {

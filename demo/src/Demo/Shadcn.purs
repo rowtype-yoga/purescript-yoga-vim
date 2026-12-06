@@ -16,6 +16,7 @@ import ShadCN.Progress (progress)
 import ShadCN.Spinner (spinner)
 import ShadCN.Table (shadTable, tableCell, tableHead, tableHeader, tableRow)
 import ShadCN.Tabs (tabs, tabsContent)
+import ShadCN.Vim.Form (vimCheckbox, vimInput, vimSelect, vimSwitch)
 import ShadCN.Vim.Table (vimTableBody, vimTableRow)
 import ShadCN.Vim.Tabs (vimTabsList, vimTabsTrigger)
 import Web.DOM.NonElementParentNode (getElementById)
@@ -56,9 +57,11 @@ releases = unsafePerformEffect do
                   [ vimTabsList { id: ContainerId "tabs" }
                       [ vimTabsTrigger { id: ItemId "tab-releases", value: "releases" } "releases"
                       , vimTabsTrigger { id: ItemId "tab-build", value: "build" } "build"
+                      , vimTabsTrigger { id: ItemId "tab-settings", value: "settings" } "settings"
                       ]
                   , tabsContent "releases" {} [ releaseTable (onRelease setDeleting) rows ]
                   , tabsContent "build" {} [ buildSteps ]
+                  , tabsContent "settings" {} [ settingsForm unit ]
                   ]
               ]
           ]
@@ -88,6 +91,28 @@ releaseTable dispatch rows = shadTable {}
     , tableCell {} (statusBadge release.status)
     , tableCell { className: "w-48" } (progress release.rollout {})
     , tableCell {} release.owner
+    ]
+
+-- | A form is a list of fields: `j`/`k` between them, `i` to type, `Enter` to toggle or open.
+settingsForm :: Unit -> JSX
+settingsForm = unsafePerformEffect do
+  component "Settings" \_ -> React.do
+    name /\ setName <- useState' "v2.5.0"
+    channel /\ setChannel <- useState' "beta"
+    notify /\ setNotify <- useState' true
+    autoRollout /\ setAutoRollout <- useState' false
+    pure $ vimList { id: ContainerId "settings", dispatch: ignoreActions }
+      [ field "name" (vimInput { id: ItemId "name", value: name, placeholder: "version", onChange: setName })
+      , field "channel" (vimSelect { id: ItemId "channel", value: channel, options: channels, onChange: setChannel })
+      , field "notify the team" (vimCheckbox { id: ItemId "notify", checked: notify, onChange: setNotify })
+      , field "roll out by itself" (vimSwitch { id: ItemId "auto-rollout", checked: autoRollout, onChange: setAutoRollout })
+      ]
+  where
+  field label control = div { className: "form-field" } [ span { className: "form-label" } (text label), control ]
+  channels =
+    [ { value: "stable", label: "stable" }
+    , { value: "beta", label: "beta" }
+    , { value: "nightly", label: "nightly" }
     ]
 
 statusBadge :: Status -> JSX

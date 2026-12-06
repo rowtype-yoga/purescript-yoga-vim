@@ -25,6 +25,9 @@ export const boundingRectImpl = (element) => {
   return { left, top, right, bottom };
 };
 
+export const pressKeyImpl = (key, target) =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+
 export const cornerRadiusImpl = (element) => getComputedStyle(element).borderTopLeftRadius;
 
 export const viewportImpl = () => ({ width: window.innerWidth, height: window.innerHeight });

@@ -11,6 +11,10 @@ module Yoga.Vim.DOM
   , firstEditableWithin
   , focusElement
   , textOf
+  , isInsidePopup
+  , pressKey
+  , isPressable
+  , press
   , commandLineElement
   , VimElement(..)
   , vimElementsInDocumentOrder
@@ -34,6 +38,10 @@ import Effect.Uncurried (EffectFn1, EffectFn2, mkEffectFn1, runEffectFn1, runEff
 import Web.DOM (Element)
 import Web.DOM.Element as Element
 import Web.DOM.Node as Node
+import Web.DOM.ParentNode (QuerySelector(..))
+import Web.HTML.HTMLElement as HTMLElement
+import Data.Foldable (for_)
+import Yoga.Vim.Grammar (Key)
 import Web.Event.EventTarget (EventTarget)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
 import Yoga.Vim.Tree (ContainerId(..), ItemId(..))
@@ -100,6 +108,23 @@ foreign import focusElementImpl :: EffectFn1 Element Unit
 
 -- | Items know whether they are selected, like the open tab (`aria-selected`).
 data VimElement = ItemElement { id :: ItemId, selected :: Boolean } | ContainerElement ContainerId
+
+-- | Open listboxes, menus and dialogs keep the keys while they have focus, apart from `j` and `k`, which become arrow keys.
+isInsidePopup :: EventTarget -> Effect Boolean
+isInsidePopup target = closest popupSelector target <#> isJust
+
+-- | Hands a key to whatever has focus, as if it had been pressed there.
+pressKey :: Key -> EventTarget -> Effect Unit
+pressKey = runEffectFn2 pressKeyImpl
+
+foreign import pressKeyImpl :: EffectFn2 Key EventTarget Unit
+
+-- | Items that are themselves controls, like a select trigger or a checkbox. `Enter` presses them instead of activating the item.
+isPressable :: Element -> Effect Boolean
+isPressable = Element.matches (QuerySelector pressableSelector)
+
+press :: Element -> Effect Unit
+press element = for_ (HTMLElement.fromElement element) HTMLElement.click
 
 -- | What an item says, for `/` to match against.
 textOf :: Element -> Effect String
@@ -175,6 +200,12 @@ enterableSelector = Selector "input, textarea, select, [contenteditable='true'],
 
 commandLineSelector :: Selector
 commandLineSelector = Selector ".vim-status-command"
+
+popupSelector :: Selector
+popupSelector = Selector "[role='listbox'], [role='menu'], [role='dialog'], [role='alertdialog']"
+
+pressableSelector :: String
+pressableSelector = "button, [role='button'], [role='combobox'], [role='checkbox'], [role='switch']"
 
 codeMirrorSelector :: Selector
 codeMirrorSelector = Selector ".cm-editor"

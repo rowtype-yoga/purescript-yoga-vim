@@ -21,7 +21,7 @@ import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
 import Data.Set as Set
-import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isSingleLineInput, isTypingTarget, onDocumentKeydown, textOf, visiblePosition)
+import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isInsidePopup, isPressable, isSingleLineInput, isTypingTarget, onDocumentKeydown, press, pressKey, textOf, visiblePosition)
 import Yoga.Vim.Filter (Edit(..), Filter, edit, matches)
 import Yoga.Vim.Grammar (Command(..), Count(..), Key, Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
@@ -60,12 +60,25 @@ data Change = ChangedBy Command | ChangedByMenu (Array Key)
 handleKey :: Env -> Effect (Effect Unit)
 handleKey env = onDocumentKeydown \event -> do
   typing <- maybe (pure false) isTypingTarget (target (toEvent event))
+  inPopup <- maybe (pure false) isInsidePopup (target (toEvent event))
   mode <- env.readMode
   case vimKey event of
     Nothing -> pure unit
     Just pressed
+      | inPopup -> movePopupWith event pressed
       | typing -> leaveTextField event
       | otherwise -> stepIn env mode pressed (preventDefault (toEvent event))
+
+-- | An open listbox, menu or dialog has the keys; `j` and `k` move through it like the arrow keys.
+movePopupWith :: KeyboardEvent -> Key -> Effect Unit
+movePopupWith event pressed = for_ (arrowFor pressed) \arrow -> for_ (target (toEvent event)) \focused -> do
+  preventDefault (toEvent event)
+  pressKey arrow focused
+  where
+  arrowFor = case _ of
+    "j" -> Just "ArrowDown"
+    "k" -> Just "ArrowUp"
+    _ -> Nothing
 
 -- | The key as the grammar spells it. Other modifier combinations stay with the browser.
 vimKey :: KeyboardEvent -> Maybe Key
@@ -146,7 +159,11 @@ run env = case _ of
     Yank -> dispatch focused current (inj (Proxy @"yank") (covered target focused current.tree))
     Change -> dispatch focused current (inj (Proxy @"change") focused)
   Paste -> withFocused \focused current -> dispatch focused current (inj (Proxy @"paste") focused)
-  Activate -> withFocused \focused current -> dispatch focused current (inj (Proxy @"activate") focused)
+  Activate -> withFocused \focused current -> case elementOf focused current of
+    Just element -> do
+      pressable <- isPressable element
+      if pressable then press element else dispatch focused current (inj (Proxy @"activate") focused)
+    Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
   EnterInsert -> withFocused \focused current -> do
     editable <- maybe (pure Nothing) firstEditableWithin (elementOf focused current)
     case editable of

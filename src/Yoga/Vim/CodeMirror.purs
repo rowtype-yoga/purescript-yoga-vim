@@ -4,8 +4,6 @@ module Yoga.Vim.CodeMirror
   , Extension
   , VimMode(..)
   , VimStatus
-  , LineNumber(..)
-  , Cursor
   , mountEditor
   , vimExtension
   , historyExtension
@@ -20,7 +18,6 @@ module Yoga.Vim.CodeMirror
   , onVimModeChange
   , vimStatus
   , enterInsertMode
-  , cursor
   , documentText
   , replaceDocument
   , hasFocus
@@ -32,7 +29,6 @@ import Prelude
 
 import Data.Array as Array
 import Data.Maybe (isJust)
-import Data.Newtype (class Newtype)
 import Data.Nullable (Nullable, toMaybe)
 import Effect (Effect)
 import Effect.Uncurried (EffectFn1, EffectFn2, EffectFn3, mkEffectFn1, runEffectFn1, runEffectFn2, runEffectFn3)
@@ -49,15 +45,6 @@ derive instance Eq VimMode
 
 -- | Which vim mode the editor is in, and whether a command is half typed (`d`, `2`, `g`).
 type VimStatus = { mode :: VimMode, pending :: Boolean }
-
-newtype LineNumber = LineNumber Int
-
-derive instance Newtype LineNumber _
-derive newtype instance Eq LineNumber
-derive newtype instance Ord LineNumber
-
--- | The line the cursor is on and the last line of the document.
-type Cursor = { line :: LineNumber, lastLine :: LineNumber }
 
 mountEditor :: Element -> String -> Array Extension -> Effect Editor
 mountEditor = runEffectFn3 mountEditorImpl
@@ -127,12 +114,6 @@ enterInsertMode :: Editor -> Effect Unit
 enterInsertMode = runEffectFn1 enterInsertModeImpl
 
 foreign import enterInsertModeImpl :: EffectFn1 Editor Unit
-
-cursor :: Editor -> Effect Cursor
-cursor editor = runEffectFn1 cursorImpl editor <#> \{ line, lineCount } ->
-  { line: LineNumber line, lastLine: LineNumber lineCount }
-
-foreign import cursorImpl :: EffectFn1 Editor { line :: Int, lineCount :: Int }
 
 documentText :: Editor -> Effect String
 documentText = runEffectFn1 documentTextImpl

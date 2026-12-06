@@ -136,7 +136,8 @@ html, body {
 .vim-item:focus .card-notes { color: inherit; }
 
 .vim-text-field .cm-editor { line-height: var(--cell-h); }
-.vim-text-field .cm-editor.cm-focused { outline: 1px solid var(--accent); outline-offset: -1px; }
+/* Quiet frame, so the accent stays the cursor's. */
+.vim-text-field .cm-editor.cm-focused { outline: 1px solid var(--dim); outline-offset: -1px; }
 
 /* Status line, like vim's. One row tall. */
 .vim-status {

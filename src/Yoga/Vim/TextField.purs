@@ -2,15 +2,13 @@
 module Yoga.Vim.TextField
   ( vimTextField
   , TextFieldProps
-  , Exit(..)
-  , exitFor
+  , leavesOn
   ) where
 
 import Prelude hiding (div)
 
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), maybe)
-import Data.Newtype (wrap)
 import Data.Nullable (null)
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
@@ -23,9 +21,9 @@ import Web.Event.Event (preventDefault)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
-import Yoga.Vim.CodeMirror (Cursor, Editor, VimMode(..), VimStatus, cursor, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, replaceDocument, singleLineExtension, vimExtension, vimStatus)
+import Yoga.Vim.CodeMirror (Editor, VimMode(..), VimStatus, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, replaceDocument, singleLineExtension, vimExtension, vimStatus)
 import Yoga.Vim.DOM (closestItem, focusElement)
-import Yoga.Vim.Grammar (Command(..), Count(..), Key, Motion(..))
+import Yoga.Vim.Grammar (Key)
 import Yoga.Vim.Scope (Scope, scopeContext)
 
 type TextFieldProps =
@@ -61,23 +59,12 @@ vimTextField = unsafePerformEffect do
 
     pure $ div { ref: reactRef hostRef, className: "vim-text-field" } ([] :: Array JSX)
 
--- | How the user leaves the field.
-data Exit = Leave | ExitDown | ExitUp
-
-derive instance Eq Exit
-
--- | Leaves on `Enter` in a single line, and in normal mode with nothing half typed on `Esc`, `j` in the last line or `k` in the first.
-exitFor :: { singleLine :: Boolean, pressed :: Key, withModifier :: Boolean, status :: VimStatus, cursor :: Cursor } -> Maybe Exit
-exitFor situation
-  | situation.singleLine && situation.pressed == "Enter" = Just Leave
-  | situation.withModifier || situation.status.pending || situation.status.mode /= VimNormal = Nothing
-  | otherwise = case situation.pressed of
-      "Escape" -> Just Leave
-      "j" | situation.cursor.line == situation.cursor.lastLine -> Just ExitDown
-      "k" | situation.cursor.line == firstLine -> Just ExitUp
-      _ -> Nothing
-  where
-  firstLine = wrap 1
+-- | Leaves on `Enter` in a single line, and on `Esc` in normal mode with nothing half typed. `j` and `k` always stay in the text.
+leavesOn :: { singleLine :: Boolean, pressed :: Key, withModifier :: Boolean, status :: VimStatus } -> Boolean
+leavesOn situation
+  | situation.singleLine && situation.pressed == "Enter" = true
+  | situation.withModifier || situation.status.pending || situation.status.mode /= VimNormal = false
+  | otherwise = situation.pressed == "Escape"
 
 mountWithin :: Element -> Maybe Scope -> React.Ref TextFieldProps -> TextFieldProps -> React.Ref (Maybe Editor) -> Effect Editor
 mountWithin host scope latestProps props editorRef = do
@@ -101,19 +88,11 @@ mountWithin host scope latestProps props editorRef = do
   leaveOn :: KeyboardEvent -> Editor -> Effect Boolean
   leaveOn event editor = do
     status <- vimStatus editor
-    position <- cursor editor
     let withModifier = ctrlKey event || metaKey event || altKey event
-    case exitFor { singleLine: not props.multiline, pressed: key event, withModifier, status, cursor: position } of
-      Nothing -> pure false
-      Just exit -> preventDefault (toEvent event) *> leave exit $> true
+    if leavesOn { singleLine: not props.multiline, pressed: key event, withModifier, status } then preventDefault (toEvent event) *> backToItem $> true
+    else pure false
 
-  leave exit = do
-    item <- closestItem (Element.toEventTarget host)
-    for_ item focusElement
-    for_ scope \{ perform } -> case exit of
-      Leave -> pure unit
-      ExitDown -> perform (Move (Count 1) Down)
-      ExitUp -> perform (Move (Count 1) Up)
+  backToItem = closestItem (Element.toEventTarget host) >>= traverse_ focusElement
 
   -- Empty fields have nothing to do in normal mode, so they start in insert mode.
   focusChanged focused editor = do

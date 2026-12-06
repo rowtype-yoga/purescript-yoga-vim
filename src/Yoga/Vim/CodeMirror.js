@@ -21,6 +21,7 @@ export const gridThemeExtension = EditorView.theme({
   ".cm-content": { fontFamily: "inherit", padding: "0", caretColor: "currentColor" },
   ".cm-line": { padding: "0" },
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "inherit" },
+  ".cm-cursor, .cm-dropCursor": { borderLeft: "2px solid var(--accent, currentColor)" },
   ".cm-fat-cursor": { background: "var(--accent, currentColor) !important", color: "var(--bg, black) !important" },
   "&:not(.cm-focused) .cm-fat-cursor": { background: "none !important", outline: "none !important" },
 });
@@ -58,11 +59,6 @@ export const vimStateImpl = (view) => {
 };
 
 export const enterInsertModeImpl = (view) => Vim.handleKey(getCM(view), "i", "mapping");
-
-export const cursorImpl = (view) => {
-  const { doc, selection } = view.state;
-  return { line: doc.lineAt(selection.main.head).number, lineCount: doc.lines };
-};
 
 export const documentTextImpl = (view) => view.state.doc.toString();
 

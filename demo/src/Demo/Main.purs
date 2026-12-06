@@ -200,7 +200,7 @@ initialBoard =
         , key: "t"
         , cards:
             [ { id: ItemId "pitch", title: "Write the pitch", detail: Quote "The keyboard ergonomics of a TUI, with everything the web can show." }
-            , { id: ItemId "codemirror", title: "CodeMirror with vim mode", detail: Notes "Inside here vim is CodeMirror's.\nEsc in normal mode returns to the card.\nj on the last line moves on to the next card." }
+            , { id: ItemId "codemirror", title: "CodeMirror with vim mode", detail: Notes "Inside here vim is CodeMirror's.\nEsc in normal mode returns to the card." }
             , { id: ItemId "which-key", title: "Which-key after a pause", detail: Plain }
             , { id: ItemId "grid", title: "vimGrid container", detail: Plain }
             ]

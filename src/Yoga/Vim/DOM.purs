@@ -1,8 +1,9 @@
 -- | The few DOM facts the library needs. Items are marked with `data-vim-item`, so focus is real DOM focus.
 module Yoga.Vim.DOM
   ( focusedItemId
-  , focusedItemBox
+  , focusedItemShape
   , Box
+  , Shape
   , isTypingTarget
   , isSingleLineInput
   , isInsideCodeMirror
@@ -20,7 +21,10 @@ module Yoga.Vim.DOM
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isJust, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
+import Data.Number as Number
+import Data.String (Pattern(..))
+import Data.String as String
 import Data.Nullable (Nullable, toMaybe)
 import Data.Traversable (traverse)
 import Effect (Effect)
@@ -31,16 +35,25 @@ import Web.Event.EventTarget (EventTarget)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
 import Yoga.Vim.Tree (ContainerId(..), ItemId(..))
 
--- | Where the focused item is on screen. Only when the item itself has focus, not something inside it.
-focusedItemBox :: Effect (Maybe Box)
-focusedItemBox = do
+-- | Where the focused item is on screen and how round its corners are. Only when the item itself has focus, not something inside it.
+focusedItemShape :: Effect (Maybe Shape)
+focusedItemShape = do
   active <- activeElement
   isItem <- maybe (pure false) (attribute itemAttribute >>> map isJust) active
   case active of
-    Just element | isItem -> Just <$> runEffectFn1 boundingRectImpl element
+    Just element | isItem -> do
+      box <- runEffectFn1 boundingRectImpl element
+      radius <- runEffectFn1 cornerRadiusImpl element
+      pure (Just { box, radius: pixels radius })
     _ -> pure Nothing
+  where
+  pixels written = fromMaybe 0.0 (Number.fromString (fromMaybe written (String.stripSuffix (Pattern "px") written)))
+
+foreign import cornerRadiusImpl :: EffectFn1 Element String
 
 type Box = { left :: Number, top :: Number, right :: Number, bottom :: Number }
+
+type Shape = { box :: Box, radius :: Number }
 
 focusedItemId :: Effect (Maybe ItemId)
 focusedItemId = do

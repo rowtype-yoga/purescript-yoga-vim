@@ -7,7 +7,6 @@ import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), maybe)
 import Data.Newtype (un)
 import Data.Nullable (Nullable, null)
-import Data.String (joinWith)
 import Data.Tuple.Nested ((/\))
 import Data.Time.Duration (Milliseconds(..), Seconds(..))
 import Data.DateTime.Instant (unInstant)
@@ -29,8 +28,8 @@ import Web.HTML.Window (document, requestAnimationFrame)
 import Web.HTML.Window as Window
 import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
-import Yoga.Vim.DOM (focusedItemBox)
-import Yoga.Vim.Trail (Trail, advance, corners, flyTo, hasLanded, landedOn)
+import Yoga.Vim.DOM (focusedItemShape)
+import Yoga.Vim.Trail (Trail, advance, flyTo, hasLanded, landedOn, outline)
 
 focusTrail :: JSX
 focusTrail = focusTrailComponent unit
@@ -70,11 +69,11 @@ wake animation = do
 frame :: Animation -> Effect Unit
 frame animation = do
   elapsed <- timeSinceLastFrame
-  target <- focusedItemBox
+  target <- focusedItemShape
   previous <- Ref.read animation.trail
-  let next = target <#> \box -> snapWhenLanded box (maybe (landedOn box) (flyTo box >>> advance elapsed) previous)
+  let next = target <#> \{ box } -> snapWhenLanded box (maybe (landedOn box) (flyTo box >>> advance elapsed) previous)
   Ref.write next animation.trail
-  draw animation.element next
+  draw animation.element (target <#> _.radius) next
   if maybe true hasLanded next then Ref.write false animation.running
   else requestFrame (frame animation)
   where
@@ -86,15 +85,14 @@ frame animation = do
   longestStep = 50.0
   snapWhenLanded box trail = if hasLanded trail then landedOn box else trail
 
-draw :: React.Ref (Nullable DOM.Node) -> Maybe Trail -> Effect Unit
-draw elementRef trail = do
+draw :: React.Ref (Nullable DOM.Node) -> Maybe Number -> Maybe Trail -> Effect Unit
+draw elementRef radius trail = do
   node <- readRefMaybe elementRef
-  for_ (node >>= Element.fromNode) (Element.setAttribute "style" (styleFor trail))
+  for_ (node >>= Element.fromNode) (Element.setAttribute "style" style)
   where
-  styleFor = case _ of
-    Nothing -> "display: none"
-    Just flying -> "position: fixed; inset: 0; pointer-events: none; clip-path: polygon(" <> joinWith ", " (corners flying <#> pointCss) <> ")"
-  pointCss point = show point.x <> "px " <> show point.y <> "px"
+  style = case radius, trail of
+    Just cornerRadius, Just flying -> "position: fixed; inset: 0; pointer-events: none; clip-path: path('" <> outline cornerRadius flying <> "')"
+    _, _ -> "display: none"
 
 wakeOnChanges :: Effect Unit -> Effect (Effect Unit)
 wakeOnChanges onChange = do

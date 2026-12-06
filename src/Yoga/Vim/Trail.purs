@@ -8,12 +8,15 @@ module Yoga.Vim.Trail
   , advance
   , hasLanded
   , corners
+  , outline
   ) where
 
 import Prelude
 
 import Data.Array as Array
 import Data.Foldable (all)
+import Data.Maybe (fromMaybe)
+import Data.String (joinWith)
 import Data.Newtype (un)
 import Data.Number (exp, sqrt)
 import Data.Time.Duration (Seconds(..))
@@ -68,6 +71,25 @@ hasLanded (Trail trail) = all landed trail.corners
 -- | Top left, top right, bottom right, bottom left.
 corners :: Trail -> Array Point
 corners (Trail trail) = trail.corners <#> _.position
+
+-- | The block as an SVG path with rounded corners. Works while it is stretched and skewed: each corner is cut back along both of its edges and joined by a curve through the corner.
+outline :: Number -> Trail -> String
+outline radius trail = "M" <> joinWith " " (Array.mapWithIndex roundCorner points) <> " Z"
+  where
+  points = corners trail
+  count = Array.length points
+  pointAt index = fromMaybe still (Array.index points (index `mod` count))
+  roundCorner index corner = do
+    let before = pointAt (index + count - 1)
+    let after = pointAt (index + 1)
+    let entry = corner `plus` towards before corner
+    let exit = corner `plus` towards after corner
+    (if index == 0 then "" else "L") <> coordinates entry <> " Q" <> coordinates corner <> " " <> coordinates exit
+  towards other corner = do
+    let edge = other `minus` corner
+    let cut = min radius (length edge / 2.0)
+    if length edge < 0.001 then still else scale (cut / length edge) edge
+  coordinates point = show point.x <> " " <> show point.y
 
 -- | Waits out the rest of the corner's departure, then springs towards its destination for the remaining time.
 advanceCorner :: Seconds -> Corner -> Corner

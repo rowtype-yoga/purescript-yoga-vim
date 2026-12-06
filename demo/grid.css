@@ -84,6 +84,7 @@ html, body {
 
 .vim-item {
   outline: none;
+  border-radius: 3px;
   padding: 0 var(--cell-w);
   border-left: var(--cell-w) solid transparent;
 }

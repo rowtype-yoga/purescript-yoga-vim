@@ -23,6 +23,8 @@ export const boundingRectImpl = (element) => {
   return { left, top, right, bottom };
 };
 
+export const cornerRadiusImpl = (element) => getComputedStyle(element).borderTopLeftRadius;
+
 export const viewportImpl = () => ({ width: window.innerWidth, height: window.innerHeight });
 
 export const flushSyncImpl = (effect) => flushSync(() => effect());

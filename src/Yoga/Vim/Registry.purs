@@ -12,6 +12,7 @@ module Yoga.Vim.Registry
   , register
   , snapshot
   , elementOf
+  , containerElementOf
   , itemsIn
   , menuOf
   , dispatchFor
@@ -91,6 +92,13 @@ itemsIn container { entries } = Array.mapMaybe itemOf (Array.fromFoldable (Map.v
   itemOf entry = case entry.node of
     ItemNode { id } | entry.parent == Just container -> Just { id, element: entry.element }
     _ -> Nothing
+
+-- | The list an item sits in, as an element.
+containerElementOf :: ItemId -> Snapshot -> Maybe Element
+containerElementOf id { entries } = do
+  item <- Map.lookup (ItemKey id) entries
+  parent <- item.parent
+  Map.lookup (ContainerKey parent) entries <#> _.element
 
 elementOf :: ItemId -> Snapshot -> Maybe Element
 elementOf id { entries } = Map.lookup (ItemKey id) entries <#> _.element

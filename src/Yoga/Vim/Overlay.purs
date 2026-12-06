@@ -1,5 +1,5 @@
 -- | What vim shows on top of the app: the status line, the which-key panel, link hints and the `?` help.
-module Yoga.Vim.Overlay (overlays) where
+module Yoga.Vim.Overlay (overlays, modeLabel) where
 
 import Prelude hiding (div)
 
@@ -20,10 +20,24 @@ import Yoga.Vim.Menu (EntryView(..), Menu, entries, view)
 overlays :: Mode -> Maybe VimMode -> Maybe Filter -> JSX
 overlays mode textMode filter = fragment [ panelFor mode, statusLine mode textMode filter ]
 
+-- | The name of the mode, as the status line shows it.
+modeLabel :: Mode -> Maybe VimMode -> String
+modeLabel mode textMode = case textMode, mode of
+  Just VimInsert, _ -> "TEXT INSERT"
+  Just VimVisual, _ -> "TEXT VISUAL"
+  Just VimNormal, _ -> "TEXT NORMAL"
+  Just VimCommand, _ -> "TEXT COMMAND"
+  Nothing, Filtering _ -> "FILTER"
+  Nothing, Confirming _ -> "CONFIRM"
+  Nothing, Normal _ -> "NORMAL"
+  Nothing, Leader _ _ -> "LEADER"
+  Nothing, Hinting _ _ -> "HINT"
+  Nothing, Helping _ -> "HELP"
+
 -- | Shows which of the two vims has the keys: the app's, or the text field's.
 statusLine :: Mode -> Maybe VimMode -> Maybe Filter -> JSX
 statusLine mode textMode filter = div { className: "vim-status" }
-  [ span { className: "vim-status-mode" } (text modeName)
+  [ span { className: "vim-status-mode" } (text (modeLabel mode textMode))
   , span { className: "vim-status-command" } ([] :: Array JSX)
   , span { className: "vim-status-keys" } (text typed)
   , span { className: "vim-status-filter" } (text filterShown)
@@ -34,17 +48,14 @@ statusLine mode textMode filter = div { className: "vim-status" }
     Filtering _, _ -> ""
     _, Just { query } -> "/" <> query <> "  Esc clears"
     _, Nothing -> ""
-  modeName /\ typed = case textMode, mode of
-    Just VimInsert, _ -> "TEXT INSERT" /\ ""
-    Just VimVisual, _ -> "TEXT VISUAL" /\ ""
-    Just VimNormal, _ -> "TEXT NORMAL" /\ ""
-    Just VimCommand, _ -> "TEXT COMMAND" /\ ""
-    Nothing, Filtering { query } -> "FILTER" /\ ("/" <> query <> "▏")
-    Nothing, Confirming { question } -> "CONFIRM" /\ (question <> "  y/n")
-    Nothing, Normal pending -> "NORMAL" /\ showKeys pending
-    Nothing, Leader path _ -> "LEADER" /\ showKeys ([ " " ] <> path)
-    Nothing, Hinting typedHint _ -> "HINT" /\ typedHint
-    Nothing, Helping _ -> "HELP" /\ ""
+  typed = case textMode, mode of
+    Just _, _ -> ""
+    Nothing, Filtering { query } -> "/" <> query <> "▏"
+    Nothing, Confirming { question } -> question <> "  y/n"
+    Nothing, Normal pending -> showKeys pending
+    Nothing, Leader path _ -> showKeys ([ " " ] <> path)
+    Nothing, Hinting typedHint _ -> typedHint
+    Nothing, Helping _ -> ""
 
 panelFor :: Mode -> JSX
 panelFor = case _ of

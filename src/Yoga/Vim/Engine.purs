@@ -21,12 +21,14 @@ import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
 import Data.Set as Set
-import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isInsidePopup, isPressable, isSingleLineInput, isTypingTarget, onDocumentKeydown, press, pressKey, scrollHalfPage, textOf, visiblePosition)
+import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isInsidePopup, isPressable, isSingleLineInput, isTypingTarget, onDocumentKeydown, press, pressKey, scrollHalfPage, statusLineElement, textOf, visiblePosition)
 import Yoga.Vim.Filter (Edit(..), Filter, edit, matches)
 import Yoga.Vim.Grammar (Command(..), Count(..), Key, Motion(..), Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
 import Yoga.Vim.Menu (Lookup(..), Menu, entries, groupWithLabel, isEmpty, lookup, menu)
-import Yoga.Vim.Registry (Registry, Snapshot, VimAction, dispatchFor, elementOf, itemsIn, menuOf, snapshot)
+import Yoga.Vim.Registry (Registry, Snapshot, VimAction, containerElementOf, dispatchFor, elementOf, itemsIn, menuOf, snapshot)
+import Yoga.Vim.Juice (settle, shake)
+import Data.String.CodeUnits as String
 import Yoga.Vim.Timeline (Timeline)
 import Yoga.Vim.Tree (ContainerId, ItemId, covered, itemNear, items, navigate, placeOf)
 
@@ -101,7 +103,10 @@ stepIn env mode pressed consume = case mode of
       env.setMode (Normal [])
       when (changesDocument command) (env.rememberChange (ChangedBy command))
       run env command
-    Wrong -> unless (Array.null pending) consume *> env.setMode (Normal [])
+    Wrong -> do
+      unless (Array.null pending) consume
+      when (not (Array.null pending) || String.length pressed == 1) (statusLineElement >>= traverse_ shake)
+      env.setMode (Normal [])
   Leader path current -> consume *> case lookup pressed current of
     Opens submenu -> env.setMode (Leader (path <> [ pressed ]) submenu)
     Runs action -> do
@@ -230,16 +235,19 @@ focusAfterTimeTravel registry wanted = do
   focusLost <- focusedItemId <#> isNothing
   when focusLost (for_ (Array.head (items current.tree)) (flip focusItem current))
 
--- | Runs an action that may remove the focused item, then focuses whatever took its place.
+-- | Runs an action that may remove the focused item, then focuses whatever took its place, and the list settles.
 restoringFocus :: Registry -> Effect Unit -> Effect Unit
 restoringFocus registry action = do
   before <- snapshot registry
-  place <- focusedItemId <#> (_ >>= flip placeOf before.tree)
+  focused <- focusedItemId
+  let place = focused >>= flip placeOf before.tree
+  let list = focused >>= flip containerElementOf before
   flushSync action
   focusLost <- focusedItemId <#> isNothing
   when focusLost do
     after <- snapshot registry
     for_ (place >>= flip itemNear after.tree) (flip focusItem after)
+    traverse_ settle list
 
 -- | `SPC` shows the global menu plus, under `m`, the focused item's menu.
 leaderMenu :: Env -> Effect Menu

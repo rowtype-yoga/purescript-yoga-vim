@@ -29,11 +29,13 @@ import Web.DOM (Node) as DOM
 import Web.DOM.Element as Element
 import Yoga.React.DOM (ReactRef, reactRef)
 import Yoga.React.DOM.HTML (div)
-import Data.Foldable (for_)
+import Data.Foldable (for_, traverse_)
 import Yoga.Vim.Engine (Mode(..), handleKey, run)
 import Yoga.Vim.Scope (Scope, scopeContext)
 import Yoga.Vim.FocusTrail (focusTrail)
-import Yoga.Vim.Overlay (overlays)
+import Yoga.Vim.Overlay (modeLabel, overlays)
+import Yoga.Vim.Juice (pop)
+import Yoga.Vim.DOM (statusModeElement)
 import Yoga.Vim.Menu (Menu)
 import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), register, useRegistry)
 import Yoga.Vim.Registry (VimAction, VimActionR, Dispatch) as Exports
@@ -107,6 +109,7 @@ rootComponent = unsafePerformEffect do
     useEffectAlways (writeRef latestProps { menu, timeline } $> mempty)
     let env = envFor { registry, modeRef, setModeState, filterRef, setFilterState, lastChangeRef, latestProps }
     useEffectOnce (handleKey env)
+    popOnModeChange (modeLabel mode textMode)
     let hidden = maybe Set.empty _.hidden filter
     let ask question = env.setMode (Confirming question)
     let dismiss = env.readMode >>= case _ of
@@ -129,6 +132,16 @@ rootComponent = unsafePerformEffect do
     , lastChange: readRef lastChangeRef
     , rememberChange: writeRef lastChangeRef <<< Just
     }
+
+-- | The mode label pops when the mode changes, but not when the page first shows it.
+popOnModeChange :: forall hooks. String -> React.Render hooks (React.UseEffect String (React.UseRef Boolean hooks)) Unit
+popOnModeChange label = React.do
+  shownBefore <- useRef false
+  useEffect label do
+    seen <- readRef shownBefore
+    when seen (statusModeElement >>= traverse_ pop)
+    writeRef shownBefore true
+    mempty
 
 containerComponent :: { id :: ContainerId, layout :: Layout, dispatch :: Maybe Dispatch, render :: ContainerAttributes -> JSX } -> JSX
 containerComponent = unsafePerformEffect do

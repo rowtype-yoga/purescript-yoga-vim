@@ -18,6 +18,8 @@ module Yoga.Vim.DOM
   , scrollHalfPage
   , commandLineElement
   , commandLineHasFocus
+  , statusLineElement
+  , statusModeElement
   , VimElement(..)
   , vimElementsInDocumentOrder
   , Position
@@ -103,6 +105,12 @@ commandLineElement :: Effect (Maybe Element)
 commandLineElement = runEffectFn1 querySelectorImpl commandLineSelector <#> toMaybe
 
 foreign import querySelectorImpl :: EffectFn1 Selector (Nullable Element)
+
+statusLineElement :: Effect (Maybe Element)
+statusLineElement = runEffectFn1 querySelectorImpl (Selector ".vim-status") <#> toMaybe
+
+statusModeElement :: Effect (Maybe Element)
+statusModeElement = runEffectFn1 querySelectorImpl (Selector ".vim-status-mode") <#> toMaybe
 
 -- | Whether you are typing into a text field's `:` or `/` prompt.
 commandLineHasFocus :: Effect Boolean

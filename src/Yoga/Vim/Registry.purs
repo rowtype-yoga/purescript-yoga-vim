@@ -76,8 +76,12 @@ snapshot :: Registry -> Effect Snapshot
 snapshot (Registry ref) = do
   entries <- readRef ref
   onPage <- vimElementsInDocumentOrder
-  let ordered = Array.mapMaybe (\element -> Map.lookup (keyOfElement element) entries) onPage
+  let ordered = Array.mapMaybe (\element -> Map.lookup (keyOfElement element) entries <#> \entry -> { entry, selected: isSelected element }) onPage
   pure { tree: treeOf ordered, entries }
+  where
+  isSelected = case _ of
+    ItemElement { selected } -> selected
+    ContainerElement _ -> false
 
 elementOf :: ItemId -> Snapshot -> Maybe Element
 elementOf id { entries } = Map.lookup (ItemKey id) entries <#> _.element
@@ -114,15 +118,15 @@ keyOf = case _ of
 
 keyOfElement :: VimElement -> Key
 keyOfElement = case _ of
-  ItemElement id -> ItemKey id
+  ItemElement { id } -> ItemKey id
   ContainerElement id -> ContainerKey id
 
 -- | Builds the tree from entries already in document order, so siblings keep their on-page order.
-treeOf :: Array Entry -> Tree
+treeOf :: Array { entry :: Entry, selected :: Boolean } -> Tree
 treeOf ordered = Container { id: ContainerId "vim-root", layout: Vertical } (childrenOf Nothing)
   where
-  childrenByParent = Map.fromFoldableWith (flip (<>)) (ordered <#> \entry -> entry.parent /\ [ entry ])
+  childrenByParent = Map.fromFoldableWith (flip (<>)) (ordered <#> \placed -> placed.entry.parent /\ [ placed ])
   childrenOf parent = fromMaybe [] (Map.lookup parent childrenByParent) <#> toTree
-  toTree entry = case entry.node of
-    ItemNode { id } -> Item id
+  toTree { entry, selected } = case entry.node of
+    ItemNode { id } -> Item { id, selected }
     ContainerNode { id, layout } -> Container { id, layout } (childrenOf (Just id))

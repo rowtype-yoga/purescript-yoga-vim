@@ -1,0 +1,45 @@
+/* shadcn on the grid: Tailwind's utilities without its reset, its tokens pointed at the grid theme. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "../output/ShadCN.*/index.js";
+@source "../output/Demo.Shadcn/index.js";
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--bg);
+  --color-card-foreground: var(--fg);
+  --color-popover: #16191c;
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--bg);
+  --color-secondary: var(--line);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--line);
+  --color-muted-foreground: var(--dim);
+  --color-accent: var(--line);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: #b5483a;
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--accent);
+  --font-sans: "JetBrains Mono", ui-monospace, monospace;
+  --text-xs: var(--font-size);
+  --text-xs--line-height: var(--cell-h);
+  --text-sm: var(--font-size);
+  --text-sm--line-height: var(--cell-h);
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+}
+
+/* Every row is one cell tall. */
+.vim-shadcn table { border-collapse: collapse; }
+.vim-shadcn th, .vim-shadcn td { height: var(--cell-h); padding-block: 0; padding-inline: var(--cell-w); }
+.vim-shadcn th { color: var(--accent); text-align: left; font-weight: 400; }
+.vim-shadcn tr { border-color: var(--line); }
+.vim-shadcn [role="tablist"] { height: auto; padding: 0; margin-bottom: var(--cell-h); background: none; gap: var(--cell-w); }
+.vim-shadcn [role="tab"] { height: var(--cell-h); padding: 0 var(--cell-w); border: none; color: var(--dim); background: none; font: inherit; }
+.vim-shadcn [role="tab"][data-state="active"] { color: var(--accent); background: none; box-shadow: inset 0 -1px 0 var(--accent); }
+.vim-shadcn .build-step { display: grid; grid-template-columns: calc(12 * var(--cell-w)) calc(24 * var(--cell-w)); align-items: center; }
+.vim-shadcn [role="tabpanel"] { max-width: calc(80 * var(--cell-w)); }

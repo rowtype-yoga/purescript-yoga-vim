@@ -4,6 +4,11 @@ module Yoga.Vim.React
   , vimList
   , vimRow
   , vimItem
+  , vimListWith
+  , vimRowWith
+  , vimItemWith
+  , ItemAttributes
+  , ContainerAttributes
   , module Exports
   ) where
 
@@ -20,7 +25,7 @@ import React.Basic.Hooks (component, readRef, readRefMaybe, useContext, useEffec
 import React.Basic.Hooks as React
 import Web.DOM (Node) as DOM
 import Web.DOM.Element as Element
-import Yoga.React.DOM (reactRef)
+import Yoga.React.DOM (ReactRef, reactRef)
 import Yoga.React.DOM.HTML (div)
 import Yoga.Vim.Engine (Mode(..), handleKey, run)
 import Yoga.Vim.Scope (Scope, scopeContext)
@@ -42,15 +47,32 @@ vimRoot { menu, timeline } children = rootComponent { menu, timeline, children }
 
 -- | Items stacked vertically: `j`, `k`, `gg`, `G` move between them. Operators on its items go to `dispatch`.
 vimList :: { id :: ContainerId, dispatch :: Dispatch } -> Array JSX -> JSX
-vimList { id, dispatch } children = containerComponent { id, layout: Vertical, dispatch: Just dispatch, children }
+vimList props children = vimListWith props \attributes -> div attributes children
 
 -- | Children side by side: `h` and `l` move between them.
 vimRow :: { id :: ContainerId } -> Array JSX -> JSX
-vimRow { id } children = containerComponent { id, layout: Horizontal, dispatch: Nothing, children }
+vimRow props children = vimRowWith props \attributes -> div attributes children
 
 -- | Something that can be focused. Its `menu` appears under `SPC m` while it has focus. Keyed by its id, so its DOM node and focus follow the item when lists change.
 vimItem :: { id :: ItemId, menu :: Menu } -> Array JSX -> JSX
-vimItem { id, menu } children = keyed (un ItemId id) (itemComponent { id, menu, children })
+vimItem props children = vimItemWith props \attributes -> div attributes children
+
+-- | A `vimList` drawn by any element: put the `attributes` on it, like `tableBody attributes rows`.
+vimListWith :: { id :: ContainerId, dispatch :: Dispatch } -> (ContainerAttributes -> JSX) -> JSX
+vimListWith { id, dispatch } render = containerComponent { id, layout: Vertical, dispatch: Just dispatch, render }
+
+-- | A `vimRow` drawn by any element, like a tab list.
+vimRowWith :: { id :: ContainerId } -> (ContainerAttributes -> JSX) -> JSX
+vimRowWith { id } render = containerComponent { id, layout: Horizontal, dispatch: Nothing, render }
+
+-- | A `vimItem` drawn by any element, like a table row or a tab trigger.
+vimItemWith :: { id :: ItemId, menu :: Menu } -> (ItemAttributes -> JSX) -> JSX
+vimItemWith { id, menu } render = keyed (un ItemId id) (itemComponent { id, menu, render })
+
+-- | What makes an element a vim item: focusable, findable, and known to the focus tree through its ref.
+type ItemAttributes = { ref :: ReactRef, className :: String, tabIndex :: Int, "data-vim-item" :: String }
+
+type ContainerAttributes = { ref :: ReactRef, className :: String, "data-vim-container" :: String }
 
 rootComponent :: { menu :: Menu, timeline :: Timeline, children :: Array JSX } -> JSX
 rootComponent = unsafePerformEffect do
@@ -80,9 +102,9 @@ rootComponent = unsafePerformEffect do
     , rememberChange: writeRef lastChangeRef <<< Just
     }
 
-containerComponent :: { id :: ContainerId, layout :: Layout, dispatch :: Maybe Dispatch, children :: Array JSX } -> JSX
+containerComponent :: { id :: ContainerId, layout :: Layout, dispatch :: Maybe Dispatch, render :: ContainerAttributes -> JSX } -> JSX
 containerComponent = unsafePerformEffect do
-  component "VimContainer" \{ id, layout, dispatch, children } -> React.do
+  component "VimContainer" \{ id, layout, dispatch, render } -> React.do
     scope <- useContext scopeContext
     elementRef <- useRef null
     dispatchRef <- useRef dispatch
@@ -91,15 +113,15 @@ containerComponent = unsafePerformEffect do
       registerElement scope elementRef \element ->
         { parent: scope >>= _.parent, element, node: ContainerNode { id, layout, dispatch: readRef dispatchRef } }
     pure $ provider scopeContext (scope <#> _ { parent = Just id })
-      [ div { ref: reactRef elementRef, className: classFor layout, "data-vim-container": un ContainerId id } children ]
+      [ render { ref: reactRef elementRef, className: classFor layout, "data-vim-container": un ContainerId id } ]
   where
   classFor = case _ of
     Vertical -> "vim-list"
     Horizontal -> "vim-row"
 
-itemComponent :: { id :: ItemId, menu :: Menu, children :: Array JSX } -> JSX
+itemComponent :: { id :: ItemId, menu :: Menu, render :: ItemAttributes -> JSX } -> JSX
 itemComponent = unsafePerformEffect do
-  component "VimItem" \{ id, menu, children } -> React.do
+  component "VimItem" \{ id, menu, render } -> React.do
     scope <- useContext scopeContext
     elementRef <- useRef null
     menuRef <- useRef menu
@@ -107,7 +129,7 @@ itemComponent = unsafePerformEffect do
     useEffect id do
       registerElement scope elementRef \element ->
         { parent: scope >>= _.parent, element, node: ItemNode { id, menu: readRef menuRef } }
-    pure $ div { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id } children
+    pure $ render { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id }
 
 registerElement :: Maybe Scope -> React.Ref (Nullable DOM.Node) -> (Element.Element -> Registry.Entry) -> Effect (Effect Unit)
 registerElement scope elementRef entryFor = do

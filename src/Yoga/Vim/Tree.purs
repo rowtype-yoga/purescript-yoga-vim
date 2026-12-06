@@ -38,19 +38,19 @@ data Layout = Vertical | Horizontal
 
 derive instance Eq Layout
 
--- | Everything that can be focused, in document order. Containers decide which motions move between their children.
-data Tree = Item ItemId | Container { id :: ContainerId, layout :: Layout } (Array Tree)
+-- | Everything that can be focused, in document order. Containers decide which motions move between their children. A `selected` item, like the open tab, is where `j` and `k` enter its container.
+data Tree = Item { id :: ItemId, selected :: Boolean } | Container { id :: ContainerId, layout :: Layout } (Array Tree)
 
 -- | Where an item sits, so focus can find its way back after the item is gone.
 type Place = { container :: ContainerId, index :: Int }
 
--- | The item a motion lands on, starting from the focused item.
+-- | The item a motion lands on, starting from the focused item. At the edge of a list it carries on in the list around it, like from a table's first row up to its tabs.
 navigate :: Count -> Motion -> ItemId -> Tree -> Maybe ItemId
 navigate count motion focused tree = do
   crumbs <- crumbsTo focused tree
-  crumb <- innermostAlong (axisOf motion) crumbs
   let position = innermostIndex crumbs
-  findMap (enter (preferenceFor motion position)) (candidates crumb)
+  let landingIn crumb = findMap (enter (preferenceFor motion position)) (candidates crumb)
+  findMap landingIn (innermostFirstAlong (axisOf motion) crumbs)
   where
   candidates crumb = do
     let size = Array.length crumb.children
@@ -89,20 +89,23 @@ containerWithId wanted = case _ of
 
 items :: Tree -> Array ItemId
 items = case _ of
-  Item id -> [ id ]
+  Item { id } -> [ id ]
   Container _ children -> children >>= items
 
 type Crumb = { container :: ContainerId, layout :: Layout, children :: Array Tree, index :: Int }
 
 crumbsTo :: ItemId -> Tree -> Maybe (Array Crumb)
 crumbsTo wanted = case _ of
-  Item id -> if id == wanted then Just [] else Nothing
+  Item { id } -> if id == wanted then Just [] else Nothing
   Container { id, layout } children -> do
     let withinChild index child = crumbsTo wanted child <#> Array.cons { container: id, layout, children, index }
     findMap identity (Array.mapWithIndex withinChild children)
 
 innermostAlong :: Layout -> Array Crumb -> Maybe Crumb
 innermostAlong layout crumbs = Array.findLastIndex (\crumb -> crumb.layout == layout) crumbs >>= Array.index crumbs
+
+innermostFirstAlong :: Layout -> Array Crumb -> Array Crumb
+innermostFirstAlong layout crumbs = Array.reverse (Array.filter (\crumb -> crumb.layout == layout) crumbs)
 
 innermostIndex :: Array Crumb -> Int
 innermostIndex crumbs = maybe 0 _.index (Array.last crumbs)
@@ -136,22 +139,39 @@ nearestFirst index size = Array.sortWith (\candidate -> abs (candidate - index))
 indicesFrom :: Int -> Int -> Array Int
 indicesFrom low high = if low > high then [] else Array.range low high
 
-data Preference = AtIndex Int | FirstItem | LastItem
+-- | Where a motion enters a container: sideways it keeps the row, downwards it starts at the top, upwards at the bottom.
+selectedFirst :: Array Tree -> Array Tree
+selectedFirst children = do
+  let { yes: selected, no: rest } = Array.partition isSelected children
+  selected <> rest
+
+isSelected :: Tree -> Boolean
+isSelected = case _ of
+  Item item -> item.selected
+  Container _ _ -> false
+
+data Preference = AtIndex Int | FirstItem | LastItem | FromAbove | FromBelow
 
 preferenceFor :: Motion -> Int -> Preference
 preferenceFor motion position = case motion of
   First -> FirstItem
   Last -> LastItem
-  _ -> AtIndex position
+  Down -> FromAbove
+  Up -> FromBelow
+  Left -> AtIndex position
+  Right -> AtIndex position
 
 enter :: Preference -> Tree -> Maybe ItemId
 enter preference = case _ of
-  Item id -> Just id
-  Container _ children -> findMap (enter preference) (preferredOrder children)
+  Item { id } -> Just id
+  Container { layout } children -> findMap (enter preference) (preferredOrder layout children)
   where
-  preferredOrder children = case preference of
+  preferredOrder layout children = case preference of
     FirstItem -> children
     LastItem -> Array.reverse children
+    FromAbove -> selectedFirst children
+    FromBelow | layout == Vertical -> selectedFirst (Array.reverse children)
+    FromBelow -> selectedFirst children
     AtIndex index -> do
       let at = clamp 0 (Array.length children - 1) index
       Array.mapMaybe (Array.index children) ([ at ] <> Array.filter (_ /= at) (Array.range 0 (Array.length children - 1)))

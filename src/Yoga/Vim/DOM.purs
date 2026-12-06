@@ -96,7 +96,8 @@ focusElement = runEffectFn1 focusElementImpl
 
 foreign import focusElementImpl :: EffectFn1 Element Unit
 
-data VimElement = ItemElement ItemId | ContainerElement ContainerId
+-- | Items know whether they are selected, like the open tab (`aria-selected`).
+data VimElement = ItemElement { id :: ItemId, selected :: Boolean } | ContainerElement ContainerId
 
 -- | Every mounted list, row and item, in the order they appear on the page.
 vimElementsInDocumentOrder :: Effect (Array VimElement)
@@ -107,8 +108,9 @@ vimElementsInDocumentOrder = do
   vimElementOf element = do
     item <- attribute itemAttribute element
     container <- attribute containerAttribute element
+    selected <- attribute selectedAttribute element <#> (_ == Just "true")
     pure case item, container of
-      Just id, _ -> Just (ItemElement (ItemId id))
+      Just id, _ -> Just (ItemElement { id: ItemId id, selected })
       _, Just id -> Just (ContainerElement (ContainerId id))
       _, _ -> Nothing
 
@@ -149,6 +151,9 @@ itemSelector = Selector "[data-vim-item]"
 
 itemAttribute :: AttributeName
 itemAttribute = AttributeName "data-vim-item"
+
+selectedAttribute :: AttributeName
+selectedAttribute = AttributeName "aria-selected"
 
 containerAttribute :: AttributeName
 containerAttribute = AttributeName "data-vim-container"

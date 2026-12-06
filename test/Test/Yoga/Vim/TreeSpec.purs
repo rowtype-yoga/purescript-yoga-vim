@@ -30,6 +30,21 @@ spec = describe "Yoga.Vim.Tree" do
       navigate once Left (card "todo-1") board `shouldEqual` Nothing
     it "j at the bottom of a column leaves it for the next vertical neighbour" do
       navigate once Down (card "header") page `shouldEqual` Just (card "todo-1")
+    it "k at the top of a column climbs out to the list around it" do
+      navigate once Up (card "todo-1") page `shouldEqual` Just (card "header")
+    it "j at the bottom of a nested list moves on in the list around it" do
+      navigate once Down (card "row-2") tabbedPage `shouldEqual` Just (card "footer")
+      navigate once Up (card "row-1") tabbedPage `shouldEqual` Just (card "tab-1")
+    it "j from a tab goes to the top of the list below, whichever tab it was" do
+      navigate once Down (card "tab-2") tabbedPage `shouldEqual` Just (card "row-1")
+    it "k from below a list lands on its bottom item" do
+      navigate once Up (card "footer") tabbedPage `shouldEqual` Just (card "row-2")
+    it "a nested list still keeps its own items first" do
+      navigate once Down (card "row-1") tabbedPage `shouldEqual` Just (card "row-2")
+    it "k back up to the tabs lands on the open tab" do
+      navigate once Up (card "row-1") secondTabOpen `shouldEqual` Just (card "tab-2")
+    it "h and l between columns still keep the row, selected or not" do
+      navigate once Right (card "todo-1") boardWithSelection `shouldEqual` Just (card "doing-1")
 
   describe "covered" do
     it "dd covers the focused item" do
@@ -58,7 +73,19 @@ spec = describe "Yoga.Vim.Tree" do
   cards = map ItemId
   board = row "board" [ column "todo" 3, column "doing" 2, column "done" 1 ]
   boardWithEmptyColumn = row "board" [ column "todo" 3, column "done" 1, column "empty" 0, column "later" 1 ]
-  page = Container { id: ContainerId "page", layout: Vertical } [ Item (card "header"), board ]
+  page = Container { id: ContainerId "page", layout: Vertical } [ plain "header", board ]
+  tabbedPage = Container { id: ContainerId "page", layout: Vertical }
+    [ row "tabs" [ plain "tab-1", plain "tab-2" ]
+    , column "row" 2
+    , plain "footer"
+    ]
+  secondTabOpen = Container { id: ContainerId "page", layout: Vertical }
+    [ row "tabs" [ plain "tab-1", selected "tab-2" ]
+    , column "row" 2
+    ]
+  boardWithSelection = row "board" [ column "todo" 1, Container { id: ContainerId "doing", layout: Vertical } [ plain "doing-1", selected "doing-2" ] ]
   row id = Container { id: ContainerId id, layout: Horizontal }
   column id size = Container { id: ContainerId id, layout: Vertical } (cardsOf id size)
-  cardsOf id size = if size == 0 then [] else Array.range 1 size <#> \n -> Item (card (id <> "-" <> show n))
+  cardsOf id size = if size == 0 then [] else Array.range 1 size <#> \n -> plain (id <> "-" <> show n)
+  plain id = Item { id: ItemId id, selected: false }
+  selected id = Item { id: ItemId id, selected: true }

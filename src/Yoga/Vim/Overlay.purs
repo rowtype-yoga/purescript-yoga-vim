@@ -39,6 +39,7 @@ statusLine mode textMode filter = div { className: "vim-status" }
     Just VimVisual, _ -> "TEXT VISUAL" /\ ""
     Just VimNormal, _ -> "TEXT NORMAL" /\ ""
     Nothing, Filtering { query } -> "FILTER" /\ ("/" <> query <> "▏")
+    Nothing, Confirming { question } -> "CONFIRM" /\ (question <> "  y/n")
     Nothing, Normal pending -> "NORMAL" /\ showKeys pending
     Nothing, Leader path _ -> "LEADER" /\ showKeys ([ " " ] <> path)
     Nothing, Hinting typedHint _ -> "HINT" /\ typedHint
@@ -51,6 +52,7 @@ panelFor = case _ of
   Hinting _ hints -> fragment (hints <#> hintBadge)
   Helping leader -> help leader
   Filtering _ -> mempty
+  Confirming _ -> mempty
 
 whichKey :: Menu -> JSX
 whichKey current = div { className: "vim-which-key" } (entries current <#> view >>> entryRow)

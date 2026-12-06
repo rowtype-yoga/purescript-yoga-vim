@@ -11,6 +11,7 @@ import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
 import React.Basic (ReactContext, createContext)
 import Yoga.Vim.CodeMirror (VimMode)
+import Yoga.Vim.Engine (Question)
 import Yoga.Vim.Grammar (Command)
 import Yoga.Vim.Registry (Registry)
 import Data.Set (Set)
@@ -22,6 +23,8 @@ type Scope =
   , perform :: Command -> Effect Unit
   , reportTextMode :: Maybe VimMode -> Effect Unit
   , hidden :: Set ItemId
+  , ask :: Question -> Effect Unit
+  , dismiss :: Effect Unit
   }
 
 scopeContext :: ReactContext (Maybe Scope)

@@ -9,7 +9,7 @@ import Data.Variant (match)
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
 import React.Basic (JSX)
-import React.Basic.Hooks (component)
+import React.Basic.Hooks (component, useState')
 import React.Basic.Hooks as React
 import ShadCN.Badge (badgeDestructive, badgeOutline, badgeSecondary)
 import ShadCN.Progress (progress)
@@ -25,7 +25,7 @@ import Web.HTML.Window (document)
 import Yoga.React.DOM (text)
 import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, p, span)
-import Yoga.Vim.React (ContainerId(..), Dispatch, ItemId(..), useTimeline, vimItem, vimList, vimRoot)
+import Yoga.Vim.React (ContainerId(..), Dispatch, ItemId(..), useTimeline, vimConfirm, vimItem, vimList, vimRoot)
 
 main :: Effect Unit
 main = do
@@ -43,9 +43,11 @@ releases :: Unit -> JSX
 releases = unsafePerformEffect do
   component "Releases" \_ -> React.do
     rows /\ change /\ timeline <- useTimeline initialReleases update
+    deleting /\ setDeleting <- useState' []
     pure $ div { className: "app vim-shadcn" }
       [ vimRoot { menu: mempty, timeline }
-          [ div { className: "title" }
+          [ confirmDeleting deleting (change (Remove deleting) *> setDeleting []) (setDeleting [])
+          , div { className: "title" }
               [ h1 {} "release.table"
               , p { className: "subtitle" } "shadcn components with vim keys. h and l switch tabs, j goes into them."
               ]
@@ -55,15 +57,20 @@ releases = unsafePerformEffect do
                       [ vimTabsTrigger { id: ItemId "tab-releases", value: "releases" } "releases"
                       , vimTabsTrigger { id: ItemId "tab-build", value: "build" } "build"
                       ]
-                  , tabsContent "releases" {} [ releaseTable (onRelease change) rows ]
+                  , tabsContent "releases" {} [ releaseTable (onRelease setDeleting) rows ]
                   , tabsContent "build" {} [ buildSteps ]
                   ]
               ]
           ]
       ]
   where
-  onRelease change = match
-    { delete: \ids -> change (Remove ids)
+  -- Releases are not deleted lightly: `dd` asks first.
+  confirmDeleting = case _ of
+    [] -> \_ _ -> mempty
+    [ ItemId version ] -> \yes no -> vimConfirm { question: "delete " <> version <> "?", yes, no }
+    several -> \yes no -> vimConfirm { question: "delete " <> show (Array.length several) <> " releases?", yes, no }
+  onRelease askToDelete = match
+    { delete: askToDelete
     , yank: \_ -> pure unit
     , change: \_ -> pure unit
     , paste: \_ -> pure unit

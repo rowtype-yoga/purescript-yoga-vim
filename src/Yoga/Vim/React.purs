@@ -7,6 +7,7 @@ module Yoga.Vim.React
   , vimListWith
   , vimRowWith
   , vimItemWith
+  , vimConfirm
   , ItemAttributes
   , ContainerAttributes
   , module Exports
@@ -28,6 +29,7 @@ import Web.DOM (Node) as DOM
 import Web.DOM.Element as Element
 import Yoga.React.DOM (ReactRef, reactRef)
 import Yoga.React.DOM.HTML (div)
+import Data.Foldable (for_)
 import Yoga.Vim.Engine (Mode(..), handleKey, run)
 import Yoga.Vim.Scope (Scope, scopeContext)
 import Yoga.Vim.FocusTrail (focusTrail)
@@ -75,6 +77,22 @@ type ItemAttributes = { ref :: ReactRef, className :: String, tabIndex :: Int, "
 
 type ContainerAttributes = { ref :: ReactRef, className :: String, "data-vim-container" :: String }
 
+-- | Asks in the status line while it is rendered: `y` or `Enter` runs `yes`, `n` or `Esc` runs `no`. Render it when an action wants confirming, like a `delete`, and stop rendering it in both answers.
+vimConfirm :: { question :: String, yes :: Effect Unit, no :: Effect Unit } -> JSX
+vimConfirm = unsafePerformEffect do
+  component "VimConfirm" \props -> React.do
+    scope <- useContext scopeContext
+    latest <- useRef props
+    useEffectAlways (writeRef latest props $> mempty)
+    useEffect props.question do
+      for_ scope \{ ask } -> ask
+        { question: props.question
+        , yes: readRef latest >>= _.yes
+        , no: readRef latest >>= _.no
+        }
+      pure (for_ scope _.dismiss)
+    pure mempty
+
 rootComponent :: { menu :: Menu, timeline :: Timeline, children :: Array JSX } -> JSX
 rootComponent = unsafePerformEffect do
   component "VimRoot" \{ menu, timeline, children } -> React.do
@@ -90,7 +108,11 @@ rootComponent = unsafePerformEffect do
     let env = envFor { registry, modeRef, setModeState, filterRef, setFilterState, lastChangeRef, latestProps }
     useEffectOnce (handleKey env)
     let hidden = maybe Set.empty _.hidden filter
-    pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode, hidden })
+    let ask question = env.setMode (Confirming question)
+    let dismiss = env.readMode >>= case _ of
+          Confirming _ -> env.setMode (Normal [])
+          _ -> pure unit
+    pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode, hidden, ask, dismiss })
       ([ focusTrail ] <> children <> [ overlays mode textMode filter ])
   where
   envFor { registry, modeRef, setModeState, filterRef, setFilterState, lastChangeRef, latestProps } =

@@ -1,6 +1,7 @@
 -- | Turns key presses into focus moves, dispatched actions and menus.
 module Yoga.Vim.Engine
   ( Mode(..)
+  , Question
   , Env
   , Change
   , handleKey
@@ -35,6 +36,10 @@ data Mode
   | Hinting String (Array Hint)
   | Helping Menu
   | Filtering Filter
+  | Confirming Question
+
+-- | A yes/no question in the status line. Focus stays on the item, so `yes` can remove it and focus lands where it would after a plain `dd`.
+type Question = { question :: String, yes :: Effect Unit, no :: Effect Unit }
 
 type Env =
   { registry :: Registry
@@ -101,6 +106,12 @@ stepIn env mode pressed consume = case mode of
     Kept -> env.setMode (Normal [])
     Cleared -> clearFilter env
     Ignored -> pure unit
+  Confirming { yes, no } -> consume *> case pressed of
+    "y" -> env.setMode (Normal []) *> restoringFocus env.registry yes
+    "Enter" -> env.setMode (Normal []) *> restoringFocus env.registry yes
+    "n" -> env.setMode (Normal []) *> no
+    "Escape" -> env.setMode (Normal []) *> no
+    _ -> pure unit
 
 -- | Hides the items of the list that don't match, and keeps focus on one that does.
 filterBy :: Env -> ContainerId -> String -> Effect Unit

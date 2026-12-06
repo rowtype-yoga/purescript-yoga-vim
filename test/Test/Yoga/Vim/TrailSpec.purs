@@ -20,6 +20,10 @@ spec = describe "Yoga.Vim.Trail" do
     let bottomLeft = corner 3 flying
     let topLeft = corner 0 flying
     ((below.bottom - bottomLeft.y) < (below.top - topLeft.y)) `shouldEqual` true
+  it "corners leading the way set off first while trailing ones wait" do
+    let justOff = landedOn top # flyTo below # advance (Seconds 0.01)
+    (corner 0 justOff).y `shouldEqual` top.top
+    ((corner 3 justOff).y > top.bottom) `shouldEqual` true
   it "the block stretches along its path while flying" do
     let flying = landedOn top # flyTo below # advance (Seconds 0.05)
     ((corner 3 flying).y - (corner 0 flying).y > 24.0) `shouldEqual` true

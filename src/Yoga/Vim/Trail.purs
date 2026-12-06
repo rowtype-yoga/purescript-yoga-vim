@@ -1,4 +1,4 @@
--- | The focus highlight flies to the next item instead of jumping. Each corner is its own spring: corners leading the way arrive quickly, trailing corners take longer, so the block stretches along its path and snaps back, the way Neovide's cursor does.
+-- | The focus highlight flies to the next item instead of jumping. Each corner is its own spring: corners leading the way set off first and arrive quickly, trailing corners wait a moment and take longer, so the block stretches along its path and snaps back, the way Neovide's cursor does.
 module Yoga.Vim.Trail
   ( Trail
   , Rect
@@ -25,13 +25,21 @@ type Point = { x :: Number, y :: Number }
 
 newtype Trail = Trail { target :: Rect, corners :: Array Corner }
 
-type Corner = { position :: Point, velocity :: Point, target :: Point, flightTime :: Seconds }
+-- | A corner springs towards its `heading`. After a new target it keeps that heading until it `departsIn`, then turns to its `destination`.
+type Corner =
+  { position :: Point
+  , velocity :: Point
+  , heading :: Point
+  , destination :: Point
+  , departsIn :: Seconds
+  , flightTime :: Seconds
+  }
 
 -- | Already resting on `rect`, with nothing to animate.
 landedOn :: Rect -> Trail
 landedOn rect = Trail { target: rect, corners: cornersOf rect <#> resting }
   where
-  resting point = { position: point, velocity: still, target: point, flightTime: leadingFlight }
+  resting point = { position: point, velocity: still, heading: point, destination: point, departsIn: Seconds 0.0, flightTime: leadingFlight }
 
 -- | Sets off towards `rect` from wherever the corners are now.
 flyTo :: Rect -> Trail -> Trail
@@ -40,46 +48,66 @@ flyTo rect trail@(Trail current)
   | otherwise = Trail { target: rect, corners: Array.zipWith aim (cornersOf rect) (Array.zip outwards current.corners) }
       where
       travel = center rect `minus` center current.target
-      aim destination (outward /\ corner) = corner { target = destination, flightTime = flightTimeFor outward travel }
+      aim destination (outward /\ corner) = do
+        let trailing = trailingFor outward travel
+        departNow corner
+          { destination = destination
+          , departsIn = blend (Seconds 0.0) longestWait trailing
+          , flightTime = blend leadingFlight trailingFlight trailing
+          }
 
 -- | Moves every corner `elapsed` further along its spring.
 advance :: Seconds -> Trail -> Trail
-advance elapsed (Trail trail) = Trail trail { corners = trail.corners <#> springTowardsTarget elapsed }
+advance elapsed (Trail trail) = Trail trail { corners = trail.corners <#> advanceCorner elapsed }
 
 hasLanded :: Trail -> Boolean
 hasLanded (Trail trail) = all landed trail.corners
   where
-  landed corner = distance corner.position corner.target < 0.5 && length corner.velocity < 1.0
+  landed corner = un Seconds corner.departsIn <= 0.0 && distance corner.position corner.destination < 0.5 && length corner.velocity < 1.0
 
 -- | Top left, top right, bottom right, bottom left.
 corners :: Trail -> Array Point
 corners (Trail trail) = trail.corners <#> _.position
 
--- | A corner pointing along the travel direction leads; one pointing away trails.
-flightTimeFor :: Point -> Point -> Seconds
-flightTimeFor outward travel
-  | length travel < 0.5 = middleFlight
+-- | Waits out the rest of the corner's departure, then springs towards its destination for the remaining time.
+advanceCorner :: Seconds -> Corner -> Corner
+advanceCorner (Seconds elapsed) corner
+  | elapsed < un Seconds corner.departsIn = (spring (Seconds elapsed) corner) { departsIn = Seconds (un Seconds corner.departsIn - elapsed) }
   | otherwise = do
-      let alignment = dot (normalised outward) (normalised travel)
-      let trailing = (1.0 - alignment) / 2.0
-      Seconds (un Seconds leadingFlight + trailing * (un Seconds trailingFlight - un Seconds leadingFlight))
+      let waited = un Seconds corner.departsIn
+      let departed = departNow ((spring (Seconds waited) corner) { departsIn = Seconds 0.0 })
+      spring (Seconds (elapsed - waited)) departed
+
+departNow :: Corner -> Corner
+departNow corner
+  | un Seconds corner.departsIn <= 0.0 = corner { heading = corner.destination }
+  | otherwise = corner
+
+-- | 0 for a corner pointing along the travel direction, 1 for one pointing straight back.
+trailingFor :: Point -> Point -> Number
+trailingFor outward travel
+  | length travel < 0.5 = 0.5
+  | otherwise = (1.0 - dot (normalised outward) (normalised travel)) / 2.0
+
+blend :: Seconds -> Seconds -> Number -> Seconds
+blend (Seconds from) (Seconds to) fraction = Seconds (from + fraction * (to - from))
 
 leadingFlight :: Seconds
 leadingFlight = Seconds 0.03
 
 trailingFlight :: Seconds
-trailingFlight = Seconds 0.09
+trailingFlight = Seconds 0.06
 
-middleFlight :: Seconds
-middleFlight = Seconds 0.05
+longestWait :: Seconds
+longestWait = Seconds 0.04
 
 -- | A critically damped spring, solved exactly so any frame rate is stable. It is settled after roughly its flight time.
-springTowardsTarget :: Seconds -> Corner -> Corner
-springTowardsTarget (Seconds elapsed) corner = corner { position = corner.target `plus` offset, velocity = velocity }
+spring :: Seconds -> Corner -> Corner
+spring (Seconds elapsed) corner = corner { position = corner.heading `plus` offset, velocity = velocity }
   where
   stiffness = 4.0 / un Seconds corner.flightTime
   decay = exp (negate stiffness * elapsed)
-  away = corner.position `minus` corner.target
+  away = corner.position `minus` corner.heading
   momentum = corner.velocity `plus` scale stiffness away
   offset = scale decay (away `plus` scale elapsed momentum)
   velocity = scale decay (corner.velocity `minus` scale (stiffness * elapsed) momentum)

@@ -53,3 +53,4 @@
 /* A closing popup hands focus back at once, so the next key lands on the field again. */
 [role="listbox"][data-state="closed"] { animation: none !important; }
 .vim-shadcn .build-log { height: calc(8 * var(--cell-h)); width: calc(60 * var(--cell-w)); color: var(--dim); box-shadow: inset 1px 0 0 var(--line); padding-left: var(--cell-w); }
+[data-sonner-toast] { font-family: "JetBrains Mono", ui-monospace, monospace !important; border-radius: 3px !important; background: #16191c !important; border-color: var(--line) !important; color: var(--fg) !important; }

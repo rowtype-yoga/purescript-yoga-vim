@@ -14,6 +14,7 @@ import React.Basic.Hooks as React
 import ShadCN.Badge (badgeDestructive, badgeOutline, badgeSecondary)
 import ShadCN.Progress (progress)
 import ShadCN.ScrollArea (scrollArea)
+import ShadCN.Sonner (sonner, toast)
 import ShadCN.Spinner (spinner)
 import ShadCN.Table (shadTable, tableCell, tableHead, tableHeader, tableRow)
 import ShadCN.Tabs (tabs, tabsContent)
@@ -48,7 +49,8 @@ releases = unsafePerformEffect do
     deleting /\ setDeleting <- useState' []
     pure $ div { className: "app vim-shadcn" }
       [ vimRoot { menu: mempty, timeline }
-          [ confirmDeleting deleting (change (Remove deleting) *> setDeleting []) (setDeleting [])
+          [ confirmDeleting deleting (change (Remove deleting) *> setDeleting [] *> toast (deleted deleting)) (setDeleting [])
+          , sonner { position: "bottom-right", theme: "dark", offset: "36px" }
           , div { className: "title" }
               [ h1 {} "release.table"
               , p { className: "subtitle" } "shadcn components with vim keys. h and l switch tabs, j goes into them."
@@ -68,6 +70,9 @@ releases = unsafePerformEffect do
           ]
       ]
   where
+  deleted = case _ of
+    [ ItemId version ] -> "deleted " <> version <> " · u brings it back"
+    several -> "deleted " <> show (Array.length several) <> " releases · u brings them back"
   -- Releases are not deleted lightly: `dd` asks first.
   confirmDeleting = case _ of
     [] -> \_ _ -> mempty

@@ -10,6 +10,7 @@ module Yoga.Vim.DOM
   , closestItem
   , firstEditableWithin
   , focusElement
+  , commandLineElement
   , VimElement(..)
   , vimElementsInDocumentOrder
   , Position
@@ -84,6 +85,12 @@ firstEditableWithin element = runEffectFn2 querySelectorWithinImpl enterableSele
 
 foreign import querySelectorWithinImpl :: EffectFn2 Selector Element (Nullable Element)
 
+-- | Where text fields open vim's `:` and `/` prompt: inside the status line, like in vim.
+commandLineElement :: Effect (Maybe Element)
+commandLineElement = runEffectFn1 querySelectorImpl commandLineSelector <#> toMaybe
+
+foreign import querySelectorImpl :: EffectFn1 Selector (Nullable Element)
+
 focusElement :: Element -> Effect Unit
 focusElement = runEffectFn1 focusElementImpl
 
@@ -154,6 +161,9 @@ editableSelector = Selector "input, textarea, select, [contenteditable=''], [con
 
 enterableSelector :: Selector
 enterableSelector = Selector "input, textarea, select, [contenteditable='true'], .cm-content"
+
+commandLineSelector :: Selector
+commandLineSelector = Selector ".vim-status-command"
 
 codeMirrorSelector :: Selector
 codeMirrorSelector = Selector ".cm-editor"

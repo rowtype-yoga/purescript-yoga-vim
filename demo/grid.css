@@ -157,6 +157,13 @@ html, body {
 .vim-status-keys { color: var(--accent); min-width: calc(8 * var(--cell-w)); }
 .vim-status-help { margin-left: auto; color: var(--dim); }
 
+/* vim's `:` and `/` prompt from text fields, one row in the status line. */
+.vim-status-command:empty { display: none; }
+.vim-status-command { flex: 1; color: var(--fg); }
+.vim-status-command .cm-panels { background: none; border: none; color: inherit; position: static !important; }
+.vim-status-command .cm-vim-panel { padding: 0; min-height: 0; font-family: inherit; }
+.vim-status-command .cm-vim-panel input { color: inherit; background: none; border: none; outline: none; font: inherit; padding: 0; }
+
 .vim-which-key {
   position: fixed;
   left: 0;

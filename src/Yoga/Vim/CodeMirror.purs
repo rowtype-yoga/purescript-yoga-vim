@@ -9,6 +9,7 @@ module Yoga.Vim.CodeMirror
   , historyExtension
   , defaultKeymapExtension
   , drawSelectionExtension
+  , bottomPanelsIn
   , lineWrappingExtension
   , singleLineExtension
   , gridThemeExtension
@@ -58,6 +59,12 @@ foreign import historyExtension :: Extension
 foreign import defaultKeymapExtension :: Extension
 
 foreign import drawSelectionExtension :: Extension
+
+-- | Panels like vim's `:` and `/` prompt open inside `container` instead of under the editor.
+bottomPanelsIn :: Element -> Extension
+bottomPanelsIn = bottomPanelsInImpl
+
+foreign import bottomPanelsInImpl :: Element -> Extension
 
 foreign import lineWrappingExtension :: Extension
 

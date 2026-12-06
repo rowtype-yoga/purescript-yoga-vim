@@ -7,6 +7,8 @@ export const closestImpl = (selector, target) =>
 
 export const querySelectorWithinImpl = (selector, element) => element.querySelector(selector);
 
+export const querySelectorImpl = (selector) => document.querySelector(selector);
+
 export const querySelectorAllImpl = (selector) => [...document.querySelectorAll(selector)];
 
 export const attributeImpl = (name, element) => element.getAttribute(name);

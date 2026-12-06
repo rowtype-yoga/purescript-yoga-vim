@@ -1,5 +1,5 @@
 import { EditorState, Prec } from "@codemirror/state";
-import { EditorView, keymap, drawSelection } from "@codemirror/view";
+import { EditorView, keymap, drawSelection, panels } from "@codemirror/view";
 import { history, defaultKeymap, historyKeymap } from "@codemirror/commands";
 import { vim, getCM, Vim } from "@replit/codemirror-vim";
 
@@ -10,6 +10,8 @@ export const historyExtension = [history(), keymap.of(historyKeymap)];
 export const defaultKeymapExtension = keymap.of(defaultKeymap);
 
 export const drawSelectionExtension = drawSelection();
+
+export const bottomPanelsInImpl = (container) => panels({ bottomContainer: container });
 
 export const lineWrappingExtension = EditorView.lineWrapping;
 

@@ -23,6 +23,7 @@ overlays mode textMode = fragment [ panelFor mode, statusLine mode textMode ]
 statusLine :: Mode -> Maybe VimMode -> JSX
 statusLine mode textMode = div { className: "vim-status" }
   [ span { className: "vim-status-mode" } (text modeName)
+  , span { className: "vim-status-command" } ([] :: Array JSX)
   , span { className: "vim-status-keys" } (text typed)
   , span { className: "vim-status-help" } (text "? for help")
   ]

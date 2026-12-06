@@ -7,6 +7,7 @@ module Yoga.Vim.TextField
 
 import Prelude hiding (div)
 
+import Data.Array as Array
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), maybe)
 import Data.Nullable (null)
@@ -21,8 +22,8 @@ import Web.Event.Event (preventDefault)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
-import Yoga.Vim.CodeMirror (Editor, VimMode(..), VimStatus, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, replaceDocument, singleLineExtension, vimExtension, vimStatus)
-import Yoga.Vim.DOM (closestItem, focusElement)
+import Yoga.Vim.CodeMirror (Editor, VimMode(..), VimStatus, bottomPanelsIn, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, replaceDocument, singleLineExtension, vimExtension, vimStatus)
+import Yoga.Vim.DOM (closestItem, commandLineElement, focusElement)
 import Yoga.Vim.Grammar (Key)
 import Yoga.Vim.Scope (Scope, scopeContext)
 
@@ -68,7 +69,8 @@ leavesOn situation
 
 mountWithin :: Element -> Maybe Scope -> React.Ref TextFieldProps -> TextFieldProps -> React.Ref (Maybe Editor) -> Effect Editor
 mountWithin host scope latestProps props editorRef = do
-  editor <- mountEditor host props.value extensions
+  commandLine <- commandLineElement
+  editor <- mountEditor host props.value (extensions <> (commandLine <#> bottomPanelsIn # Array.fromFoldable))
   writeRef editorRef (Just editor)
   onVimModeChange (reportModeOf editor) editor
   pure editor

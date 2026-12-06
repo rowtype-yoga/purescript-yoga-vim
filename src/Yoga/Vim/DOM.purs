@@ -3,6 +3,7 @@ module Yoga.Vim.DOM
   ( focusedItemId
   , isTypingTarget
   , isSingleLineInput
+  , isInsideCodeMirror
   , closestItem
   , firstEditableWithin
   , focusElement
@@ -40,6 +41,12 @@ isSingleLineInput :: EventTarget -> Effect Boolean
 isSingleLineInput = runEffectFn1 isSingleLineInputImpl
 
 foreign import isSingleLineInputImpl :: EffectFn1 EventTarget Boolean
+
+-- | CodeMirror runs its own vim, and decides itself when to hand keys back.
+isInsideCodeMirror :: EventTarget -> Effect Boolean
+isInsideCodeMirror = runEffectFn1 isInsideCodeMirrorImpl
+
+foreign import isInsideCodeMirrorImpl :: EffectFn1 EventTarget Boolean
 
 closestItem :: EventTarget -> Effect (Maybe Element)
 closestItem target = runEffectFn1 closestItemImpl target <#> toMaybe

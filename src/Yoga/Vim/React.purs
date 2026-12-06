@@ -14,18 +14,20 @@ import Data.Nullable (Nullable, null)
 import Data.Tuple.Nested ((/\))
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
-import React.Basic (JSX, ReactContext, createContext, provider)
+import React.Basic (JSX, provider)
 import React.Basic.Hooks (Component, component, readRef, readRefMaybe, useContext, useEffect, useEffectAlways, useEffectOnce, useRef, useState', writeRef)
 import React.Basic.Hooks as React
 import Web.DOM (Node) as DOM
 import Web.DOM.Element as Element
 import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
-import Yoga.Vim.Engine (Mode(..), handleKey)
+import Yoga.Vim.Engine (Mode(..), handleKey, run)
+import Yoga.Vim.Scope (Scope, scopeContext)
 import Yoga.Vim.Overlay (overlays)
 import Yoga.Vim.Menu (Menu)
-import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), Registry, register)
+import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), register)
 import Yoga.Vim.Registry (VimAction, VimActionR, Dispatch) as Exports
+import Yoga.Vim.TextField (vimTextField) as Exports
 import Yoga.Vim.Registry as Registry
 import Yoga.Vim.Tree (ContainerId, ItemId, Layout(..))
 
@@ -45,11 +47,6 @@ vimRow { id } children = containerComponent { id, layout: Horizontal, dispatch: 
 vimItem :: { id :: ItemId, menu :: Menu } -> Array JSX -> JSX
 vimItem { id, menu } children = itemComponent { id, menu, children }
 
-type Scope = { registry :: Registry, parent :: Maybe ContainerId }
-
-scopeContext :: ReactContext (Maybe Scope)
-scopeContext = unsafePerformEffect (createContext Nothing)
-
 rootComponent :: { menu :: Menu, children :: Array JSX } -> JSX
 rootComponent = unsafePerformEffect mkRoot
   where
@@ -61,14 +58,9 @@ rootComponent = unsafePerformEffect mkRoot
       modeRef <- useRef (Normal [])
       menuRef <- useRef menu
       useEffectAlways (writeRef menuRef menu $> mempty)
-      useEffectOnce do
-        handleKey
-          { registry
-          , readMode: readRef modeRef
-          , setMode: \next -> writeRef modeRef next *> setModeState next
-          , globalMenu: readRef menuRef
-          }
-      pure $ provider scopeContext (Just { registry, parent: Nothing }) (children <> [ overlays mode ])
+      let env = { registry, readMode: readRef modeRef, setMode: \next -> writeRef modeRef next *> setModeState next, globalMenu: readRef menuRef }
+      useEffectOnce (handleKey env)
+      pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env }) (children <> [ overlays mode ])
 
 containerComponent :: { id :: ContainerId, layout :: Layout, dispatch :: Maybe Dispatch, children :: Array JSX } -> JSX
 containerComponent = unsafePerformEffect do

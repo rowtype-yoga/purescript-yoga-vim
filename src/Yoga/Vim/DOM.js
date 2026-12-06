@@ -44,3 +44,6 @@ export const onDocumentKeydownImpl = (handler) => {
 };
 
 export const isSingleLineInputImpl = (target) => target instanceof HTMLInputElement;
+
+export const isInsideCodeMirrorImpl = (target) =>
+  target instanceof Element && target.closest(".cm-editor") !== null;

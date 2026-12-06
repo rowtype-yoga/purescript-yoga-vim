@@ -8,6 +8,10 @@
     "demo": "spago build -p yoga-vim-demo && bun --port 4173 demo/index.html"
   },
   "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@replit/codemirror-vim": "^6.4.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   }

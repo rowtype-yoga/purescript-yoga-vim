@@ -4,14 +4,12 @@ import Prelude hiding (div)
 
 import Data.Array as Array
 import Data.Foldable (for_)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..))
 import Data.Tuple.Nested ((/\))
 import Data.Variant (Variant, expand, inj, match)
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
 import React.Basic (JSX)
-import React.Basic.DOM.Events (targetValue)
-import React.Basic.Events (handler, handler_)
 import React.Basic.Hooks (component, useState, useState')
 import React.Basic.Hooks as React
 import Type.Proxy (Proxy(..))
@@ -20,9 +18,9 @@ import Web.HTML (window)
 import Web.HTML.HTMLDocument (toNonElementParentNode)
 import Web.HTML.Window (document)
 import Yoga.React.DOM.Client (createRoot, renderRoot)
-import Yoga.React.DOM.HTML (div, h1, img, input, p, span)
+import Yoga.React.DOM.HTML (div, h1, img, p, span)
 import Yoga.Vim.Menu (Menu, action, group, menu)
-import Yoga.Vim.React (VimActionR, vimItem, vimList, vimRoot, vimRow)
+import Yoga.Vim.React (VimActionR, vimItem, vimList, vimRoot, vimRow, vimTextField)
 
 main :: Effect Unit
 main = do
@@ -33,7 +31,7 @@ main = do
 
 type Card = { id :: String, title :: String, detail :: Detail }
 
-data Detail = Plain | Picture String | Quote String
+data Detail = Plain | Picture String | Quote String | Notes String
 
 type Column = { id :: String, title :: String, key :: String, cards :: Array Card }
 
@@ -51,6 +49,7 @@ type BoardAction = VimActionR
   , moveTo :: { card :: String, column :: String }
   , addCard :: Unit
   , toggleGrid :: Unit
+  , editNotes :: { card :: String, text :: String }
   )
 
 type Send = Variant BoardAction -> Effect Unit
@@ -85,7 +84,7 @@ cardView :: Board -> Send -> Card -> JSX
 cardView board send card = vimItem { id: card.id, menu: cardMenu board send card }
   [ div { className: "card" }
       [ if board.editing == Just card.id then titleEditor { card, send } else div { className: "card-title" } card.title
-      , detailView card.detail
+      , detailView send card
       ]
   ]
 
@@ -97,23 +96,34 @@ cardMenu board send card = menu
   where
   moveTo column = action column.key column.title (send (inj (Proxy @"moveTo") { card: card.id, column: column.id }))
 
-detailView :: Detail -> JSX
-detailView = case _ of
+detailView :: Send -> Card -> JSX
+detailView send card = case card.detail of
   Plain -> mempty
   Picture source -> img { className: "card-picture", src: source, alt: "" }
   Quote quote -> p { className: "card-quote" } quote
+  Notes text -> div { className: "card-notes" }
+    [ vimTextField
+        { value: text
+        , onChange: \changed -> send (inj (Proxy @"editNotes") { card: card.id, text: changed })
+        , onBlur: pure unit
+        , multiline: true
+        , autoFocus: false
+        }
+    ]
 
 titleEditor :: { card :: Card, send :: Send } -> JSX
 titleEditor = unsafePerformEffect do
   component "TitleEditor" \{ card, send } -> React.do
     title /\ setTitle <- useState' card.title
-    pure $ input
-      { className: "card-title-input"
-      , value: title
-      , autoFocus: true
-      , onChange: handler targetValue (setTitle <<< fromMaybe title)
-      , onBlur: handler_ (send (inj (Proxy @"rename") { card: card.id, title }))
-      }
+    pure $ div { className: "card-title-input" }
+      [ vimTextField
+          { value: title
+          , onChange: setTitle
+          , onBlur: send (inj (Proxy @"rename") { card: card.id, title })
+          , multiline: false
+          , autoFocus: true
+          }
+      ]
 
 update :: Variant BoardAction -> Board -> Board
 update = match
@@ -127,6 +137,7 @@ update = match
   , moveTo: \{ card, column } board -> moveCard card column board
   , addCard: \_ board -> addCard board
   , toggleGrid: \_ board -> board { showGrid = not board.showGrid }
+  , editNotes: \{ card, text } board -> mapCards (\each -> if each.id == card then each { detail = Notes text } else each) board
   }
   where
   allCards board = board.columns >>= _.cards
@@ -161,7 +172,7 @@ initialBoard =
         , key: "t"
         , cards:
             [ { id: "pitch", title: "Write the pitch", detail: Quote "The keyboard ergonomics of a TUI, with everything the web can show." }
-            , { id: "codemirror", title: "CodeMirror with vim mode", detail: Plain }
+            , { id: "codemirror", title: "CodeMirror with vim mode", detail: Notes "Inside here vim is CodeMirror's.\nEsc in normal mode returns to the card.\nj on the last line moves on to the next card." }
             , { id: "which-key", title: "Which-key after a pause", detail: Plain }
             , { id: "grid", title: "vimGrid container", detail: Plain }
             ]

@@ -3,6 +3,7 @@ module Yoga.Vim.Engine
   ( Mode(..)
   , Env
   , handleKey
+  , run
   ) where
 
 import Prelude
@@ -17,7 +18,7 @@ import Type.Proxy (Proxy(..))
 import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
-import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isSingleLineInput, isTypingTarget, onDocumentKeydown, visiblePosition)
+import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isSingleLineInput, isTypingTarget, onDocumentKeydown, visiblePosition)
 import Yoga.Vim.Grammar (Command(..), Key, Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
 import Yoga.Vim.Menu (Lookup(..), Menu, entries, groupWithLabel, isEmpty, lookup, menu)
@@ -133,11 +134,12 @@ visibleHints current = do
 focusItem :: ItemId -> Snapshot -> Effect Unit
 focusItem item current = traverse_ focusElement (elementOf item current)
 
--- | `Escape` leaves any text field for its item, `Enter` leaves single-line inputs.
+-- | `Escape` leaves any text field for its item, `Enter` leaves single-line inputs. CodeMirror fields leave by themselves.
 leaveTextField :: KeyboardEvent -> Effect Unit
 leaveTextField event = do
   singleLine <- maybe (pure false) isSingleLineInput eventTarget
-  when (key event == "Escape" || key event == "Enter" && singleLine) do
+  inCodeMirror <- maybe (pure false) isInsideCodeMirror eventTarget
+  when (not inCodeMirror && (key event == "Escape" || key event == "Enter" && singleLine)) do
     item <- maybe (pure Nothing) closestItem eventTarget
     for_ item \element -> preventDefault (toEvent event) *> focusElement element
   where

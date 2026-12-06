@@ -92,16 +92,6 @@ html, body {
 
 .card { padding: calc(0.5 * var(--cell-h)) 0; border-bottom: 1px dashed var(--line); }
 
-.card-title-input {
-  font: inherit;
-  width: 100%;
-  background: transparent;
-  color: inherit;
-  border: none;
-  outline: 1px solid var(--accent);
-  padding: 0;
-}
-
 .card-picture {
   display: block;
   width: 100%;
@@ -180,3 +170,13 @@ html, body {
 .vim-help-section .vim-key { min-width: calc(12 * var(--cell-w)); }
 .vim-menu-nested { padding-left: calc(2 * var(--cell-w)); }
 .vim-menu-tree .vim-key { min-width: calc(3 * var(--cell-w)); }
+
+.card-notes {
+  margin-top: calc(0.5 * var(--cell-h));
+  padding-left: var(--cell-w);
+  border-left: 1px solid var(--line);
+  color: var(--dim);
+}
+.vim-item:focus .card-notes { color: inherit; }
+.card-title-input { outline: none; }
+.vim-text-field .cm-editor.cm-focused { outline: 1px solid var(--accent); }

@@ -13,6 +13,7 @@ import React.Basic.Hooks (component, useState')
 import React.Basic.Hooks as React
 import ShadCN.Badge (badgeDestructive, badgeOutline, badgeSecondary)
 import ShadCN.Progress (progress)
+import ShadCN.ScrollArea (scrollArea)
 import ShadCN.Spinner (spinner)
 import ShadCN.Table (shadTable, tableCell, tableHead, tableHeader, tableRow)
 import ShadCN.Tabs (tabs, tabsContent)
@@ -122,8 +123,18 @@ statusBadge = case _ of
   Failed -> badgeDestructive {} "failed"
 
 buildSteps :: JSX
-buildSteps = vimList { id: ContainerId "steps", dispatch: ignoreActions } (steps <#> stepRow)
+buildSteps = vimList { id: ContainerId "steps", dispatch: ignoreActions } ((steps <#> stepRow) <> [ buildLog ])
   where
+  -- A pager: focus it, then Ctrl-d and Ctrl-u page through the log.
+  buildLog = vimItem { id: ItemId "log", menu: mempty }
+    [ span { className: "form-label" } (text "log  C-d C-u to page")
+    , scrollArea { className: "build-log" } (logLines <#> \line -> div {} (text line))
+    ]
+  logLines = Array.range 1 120 <#> \n -> "[" <> show n <> "] " <> logLine n
+  logLine n
+    | n `mod` 17 == 0 = "warn: bundle chunk over 400 kB"
+    | n `mod` 5 == 0 = "test: ok " <> show n
+    | otherwise = "compile: Module.Number" <> show n
   stepRow { name, done } = vimItem { id: ItemId name, menu: mempty }
     [ div { className: "build-step" } [ span {} (text name), progress done {} ] ]
   steps =

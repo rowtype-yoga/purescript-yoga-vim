@@ -56,6 +56,9 @@ spec = describe "Yoga.Vim.Grammar" do
       typed "3u" `shouldEqual` Done (Undo (Count 3))
       parse [ "<C-r>" ] `shouldEqual` Done (Redo (Count 1))
       typed "2." `shouldEqual` Done (Repeat (Count 2))
+    it "Ctrl-d and Ctrl-u scroll half a page" do
+      parse [ "<C-d>" ] `shouldEqual` Done (Scroll Down)
+      parse [ "<C-u>" ] `shouldEqual` Done (Scroll Up)
     it "unknown keys are wrong" do
       typed "z" `shouldEqual` Wrong
       parse [ "Escape" ] `shouldEqual` Wrong

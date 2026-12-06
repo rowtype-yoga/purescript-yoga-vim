@@ -28,6 +28,25 @@ export const boundingRectImpl = (element) => {
 export const pressKeyImpl = (key, target) =>
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
+const scrolls = (element) => {
+  const overflow = getComputedStyle(element).overflowY;
+  return (overflow === "auto" || overflow === "scroll") && element.scrollHeight > element.clientHeight;
+};
+
+export const scrollableWithinImpl = (element) =>
+  (scrolls(element) ? element : [...element.querySelectorAll("*")].find(scrolls)) ?? null;
+
+export const closestScrollableImpl = (element) => {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement)
+    if (scrolls(parent)) return parent;
+  return null;
+};
+
+export const scrollHalfPageImpl = (direction, element) => {
+  const height = element ? element.clientHeight : window.innerHeight;
+  (element ?? window).scrollBy({ top: direction * height / 2, behavior: "instant" });
+};
+
 export const cornerRadiusImpl = (element) => getComputedStyle(element).borderTopLeftRadius;
 
 export const viewportImpl = () => ({ width: window.innerWidth, height: window.innerHeight });

@@ -72,6 +72,7 @@ data Command
   | Redo Count
   | Repeat Count
   | StartFilter
+  | Scroll Motion
 
 derive instance Eq Command
 
@@ -89,6 +90,7 @@ instance Show Command where
     Redo count -> "(Redo " <> show count <> ")"
     Repeat count -> "(Repeat " <> show count <> ")"
     StartFilter -> "StartFilter"
+    Scroll motion -> "(Scroll " <> show motion <> ")"
 
 -- | The result of reading the keys typed so far.
 data Step a = NeedMore | Done a | Wrong
@@ -121,6 +123,8 @@ readCommand count = case _ of
   [ "<C-r>" ] -> Done (Redo count)
   [ "." ] -> Done (Repeat count)
   [ "/" ] -> Done StartFilter
+  [ "<C-d>" ] -> Done (Scroll Down)
+  [ "<C-u>" ] -> Done (Scroll Up)
   keys -> case Array.uncons keys of
     Just { head, tail } | Just operator <- operatorFor head -> readOperation count operator tail
     _ -> readMotion keys <#> Move count

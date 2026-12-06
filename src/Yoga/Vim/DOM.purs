@@ -15,6 +15,7 @@ module Yoga.Vim.DOM
   , pressKey
   , isPressable
   , press
+  , scrollHalfPage
   , commandLineElement
   , VimElement(..)
   , vimElementsInDocumentOrder
@@ -31,7 +32,8 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number as Number
 import Data.String (Pattern(..))
 import Data.String as String
-import Data.Nullable (Nullable, toMaybe)
+import Control.Alt ((<|>))
+import Data.Nullable (Nullable, toMaybe, toNullable)
 import Data.Traversable (traverse)
 import Effect (Effect)
 import Effect.Uncurried (EffectFn1, EffectFn2, mkEffectFn1, runEffectFn1, runEffectFn2)
@@ -125,6 +127,19 @@ isPressable = Element.matches (QuerySelector pressableSelector)
 
 press :: Element -> Effect Unit
 press element = for_ (HTMLElement.fromElement element) HTMLElement.click
+
+-- | `Ctrl-d` and `Ctrl-u` scroll what the focused item holds, like a log in a pager, else the scrolling box around it, else the page.
+scrollHalfPage :: Number -> Maybe Element -> Effect Unit
+scrollHalfPage direction focused = do
+  inside <- maybe (pure Nothing) (runEffectFn1 scrollableWithinImpl >>> map toMaybe) focused
+  around <- maybe (pure Nothing) (runEffectFn1 closestScrollableImpl >>> map toMaybe) focused
+  runEffectFn2 scrollHalfPageImpl direction (toNullable (inside <|> around))
+
+foreign import scrollableWithinImpl :: EffectFn1 Element (Nullable Element)
+
+foreign import closestScrollableImpl :: EffectFn1 Element (Nullable Element)
+
+foreign import scrollHalfPageImpl :: EffectFn2 Number (Nullable Element) Unit
 
 -- | What an item says, for `/` to match against.
 textOf :: Element -> Effect String

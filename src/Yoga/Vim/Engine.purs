@@ -21,9 +21,9 @@ import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
 import Data.Set as Set
-import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isInsidePopup, isPressable, isSingleLineInput, isTypingTarget, onDocumentKeydown, press, pressKey, textOf, visiblePosition)
+import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isInsidePopup, isPressable, isSingleLineInput, isTypingTarget, onDocumentKeydown, press, pressKey, scrollHalfPage, textOf, visiblePosition)
 import Yoga.Vim.Filter (Edit(..), Filter, edit, matches)
-import Yoga.Vim.Grammar (Command(..), Count(..), Key, Operator(..), Step(..), parse)
+import Yoga.Vim.Grammar (Command(..), Count(..), Key, Motion(..), Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
 import Yoga.Vim.Menu (Lookup(..), Menu, entries, groupWithLabel, isEmpty, lookup, menu)
 import Yoga.Vim.Registry (Registry, Snapshot, VimAction, dispatchFor, elementOf, itemsIn, menuOf, snapshot)
@@ -84,7 +84,7 @@ movePopupWith event pressed = for_ (arrowFor pressed) \arrow -> for_ (target (to
 vimKey :: KeyboardEvent -> Maybe Key
 vimKey event
   | Array.elem (key event) modifierKeys = Nothing
-  | ctrlKey event && key event == "r" = Just "<C-r>"
+  | ctrlKey event && Array.elem (key event) [ "r", "d", "u" ] = Just ("<C-" <> key event <> ">")
   | ctrlKey event || metaKey event || altKey event = Nothing
   | otherwise = Just (key event)
 
@@ -176,6 +176,10 @@ run env = case _ of
   Redo count -> flushSync (env.timeline.redo count) >>= focusAfterTimeTravel env.registry
   Repeat (Count times) -> env.lastChange >>= traverse_ \change ->
     traverse_ (replay env) (Array.replicate times change)
+  Scroll motion -> do
+    current <- snapshot env.registry
+    focused <- focusedItemId
+    scrollHalfPage (if motion == Up then -1.0 else 1.0) (focused >>= flip elementOf current)
   StartFilter -> withFocused \focused current -> for_ (placeOf focused current.tree) \{ container } -> do
     active <- env.readFilter
     filterBy env container (continuing container active)

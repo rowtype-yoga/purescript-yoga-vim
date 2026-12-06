@@ -80,6 +80,7 @@ help leader = div { className: "vim-help" }
     , "3j" /\ "counts repeat"
     , "f" /\ "jump with hints"
     , "/" /\ "filter this list"
+    , "C-d C-u" /\ "scroll half a page"
     ]
   actions =
     [ "dd 3dd d2j" /\ "delete"

@@ -12,6 +12,9 @@
               "effect": ">=4.0.1 <5.0.0"
             },
             {
+              "filterable": ">=5.0.1 <6.0.0"
+            },
+            {
               "foldable-traversable": ">=6.0.1 <7.0.0"
             },
             {
@@ -374,6 +377,25 @@
         "enums",
         "maybe",
         "prelude"
+      ]
+    },
+    "filterable": {
+      "type": "registry",
+      "version": "5.0.1",
+      "integrity": "sha256-o7IHo6hCex75MRyUSC2balRe1C3KkXluH9I8Fo9k7uM=",
+      "dependencies": [
+        "arrays",
+        "control",
+        "either",
+        "foldable-traversable",
+        "identity",
+        "lists",
+        "maybe",
+        "newtype",
+        "ordered-collections",
+        "prelude",
+        "st",
+        "tuples"
       ]
     },
     "foldable-traversable": {

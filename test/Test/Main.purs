@@ -8,6 +8,7 @@ import Effect (Effect)
 import Test.Spec.Reporter (consoleReporter)
 import Test.Spec.Runner.Node (runSpecAndExitProcess)
 import Test.Yoga.Vim.GrammarSpec as GrammarSpec
+import Test.Yoga.Vim.HintsSpec as HintsSpec
 import Test.Yoga.Vim.MenuSpec as MenuSpec
 import Test.Yoga.Vim.TreeSpec as TreeSpec
 
@@ -16,3 +17,4 @@ main = runSpecAndExitProcess [ consoleReporter ] do
   GrammarSpec.spec
   TreeSpec.spec
   MenuSpec.spec
+  HintsSpec.spec

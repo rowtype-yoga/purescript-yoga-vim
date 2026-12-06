@@ -1,0 +1,95 @@
+-- | What vim shows on top of the app: the status line, the which-key panel, link hints and the `?` help.
+module Yoga.Vim.Overlay (overlays) where
+
+import Prelude hiding (div)
+
+import Data.Tuple.Nested ((/\))
+import Data.String (joinWith)
+import React.Basic (JSX, fragment)
+import Yoga.React.DOM (css, text)
+import Yoga.React.DOM.HTML (div, span)
+import Yoga.Vim.Engine (Mode(..))
+import Yoga.Vim.Grammar (Key)
+import Yoga.Vim.Hints (Hint)
+import Yoga.Vim.Menu (EntryView(..), Menu, entries, view)
+
+overlays :: Mode -> JSX
+overlays mode = fragment [ panelFor mode, statusLine mode ]
+
+statusLine :: Mode -> JSX
+statusLine mode = div { className: "vim-status" }
+  [ span { className: "vim-status-mode" } (text modeName)
+  , span { className: "vim-status-keys" } (text typed)
+  , span { className: "vim-status-help" } (text "? for help")
+  ]
+  where
+  modeName /\ typed = case mode of
+    Normal pending -> "NORMAL" /\ showKeys pending
+    Leader path _ -> "LEADER" /\ showKeys ([ " " ] <> path)
+    Hinting typedHint _ -> "HINT" /\ typedHint
+    Helping _ -> "HELP" /\ ""
+
+panelFor :: Mode -> JSX
+panelFor = case _ of
+  Normal _ -> mempty
+  Leader _ current -> whichKey current
+  Hinting _ hints -> fragment (hints <#> hintBadge)
+  Helping leader -> help leader
+
+whichKey :: Menu -> JSX
+whichKey current = div { className: "vim-which-key" } (entries current <#> view >>> entryRow)
+
+hintBadge :: Hint -> JSX
+hintBadge hint = span
+  { className: "vim-hint"
+  , style: css { left: show hint.left <> "px", top: show hint.top <> "px" }
+  }
+  (text hint.label)
+
+help :: Menu -> JSX
+help leader = div { className: "vim-help" }
+  [ div { className: "vim-help-section" } ([ heading "Move" ] <> (motions <#> binding))
+  , div { className: "vim-help-section" } ([ heading "Act" ] <> (actions <#> binding))
+  , div { className: "vim-help-section" } [ heading "SPC", menuTree leader ]
+  ]
+  where
+  heading title = div { className: "vim-help-heading" } (text title)
+  binding (keys /\ label) = div { className: "vim-entry" } [ keyCap keys, span {} (text label) ]
+  motions =
+    [ "j k" /\ "down, up"
+    , "h l" /\ "left, right"
+    , "gg G" /\ "first, last"
+    , "3j" /\ "counts repeat"
+    , "f" /\ "jump with hints"
+    ]
+  actions =
+    [ "dd 3dd d2j" /\ "delete"
+    , "yy" /\ "yank"
+    , "p" /\ "paste after"
+    , "cc i" /\ "edit"
+    , "Enter" /\ "open"
+    , "Esc" /\ "back to normal"
+    ]
+
+menuTree :: Menu -> JSX
+menuTree current = div { className: "vim-menu-tree" } (entries current <#> view >>> treeRow)
+  where
+  treeRow entry = case entry of
+    GroupView _ _ submenu -> fragment [ entryRow entry, div { className: "vim-menu-nested" } [ menuTree submenu ] ]
+    ActionView _ _ -> entryRow entry
+
+entryRow :: EntryView -> JSX
+entryRow = case _ of
+  ActionView key label -> div { className: "vim-entry" } [ keyCap (showKey key), label ]
+  GroupView key label _ -> div { className: "vim-entry vim-entry-group" } [ keyCap (showKey key), label, text " …" ]
+
+keyCap :: String -> JSX
+keyCap keys = span { className: "vim-key" } (text keys)
+
+showKeys :: Array Key -> String
+showKeys keys = joinWith "" (keys <#> showKey)
+
+showKey :: Key -> String
+showKey = case _ of
+  " " -> "SPC "
+  other -> other

@@ -89,6 +89,16 @@ Das schwierigste Problem verbirgt sich in den Textfeldern. Wer Vim gewohnt ist, 
 
 Ein kleiner Rat steckt noch darin. Wer seine Änderung erst beim Verlassen des Feldes einträgt und nicht bei jedem Tastendruck, macht später mit einem einzigen `u` die ganze Bearbeitung rückgängig statt eines einzelnen Buchstabens.
 
+## Der Werkzeugkasten
+
+Wer Terminalprogramme baut, greift heute gern zu Bubble Tea, einem Baukasten aus Go, der Listen, Tabellen, Formulare, Fortschrittsbalken und Rückfragen mitbringt. Die Architektur dahinter, ein Zustand, eine Funktion, die ihn ändert, eine Ansicht, die ihn zeigt, hat das Web längst; React und `useTimeline` sind genau das, mit einem Gedächtnis für `u` obendrauf. Was fehlte, waren die Teile.
+
+Die kommen aus *shadcn*, der Komponentensammlung, die im Web gerade jeder benutzt, in ihrer PureScript-Fassung *yoga-shadcn*. Eine Tabelle, deren Zeilen man mit `j` und `k` abfährt und mit `dd` löscht. Reiter, zwischen denen `h` und `l` wechseln. Ein Formular, das einfach eine Liste von Feldern ist: `i` schreibt ins Textfeld, `Enter` klappt ein Auswahlfeld auf, in dem `j` und `k` blättern, und hakt ein Kästchen an. Ein Protokoll, durch das `Ctrl-d` und `Ctrl-u` seitenweise scrollen. Jede dieser Komponenten ist ein paar Zeilen lang, denn die Bibliothek lässt jedes beliebige Element zum Vim-Element werden, eine Tabellenzeile ebenso wie einen Reiterknopf.
+
+Zwei Dinge hat Bubble Tea, die ein Vim-Mensch erwartet, und beide stecken jetzt im Kern. `/` filtert die Liste, in der man steht, während man tippt, mit Groß- und Kleinschreibung wie in Vim: Wer klein schreibt, findet beides. `Enter` behält den Filter, Escape hebt ihn auf, und solange er gilt, sehen `j`, `k` und `dd` nur, was übrig ist. Und wer vor dem Löschen fragen will, stellt die Frage in die Statuszeile: »delete v2.3.1? y/n«. Der Fokus bleibt dabei, wo er ist, damit ein bestätigtes `dd` genau dort landet, wo ein unbestätigtes gelandet wäre.
+
+Bleibt die Frage, wie sich das anfühlt. Wechselt der Modus, hüpft das Etikett in der Statuszeile kurz. Verschwinden Einträge, setzt sich die Liste mit einem kleinen Ruck. Und auf eine Taste, die nichts bedeutet, schüttelt die Statuszeile den Kopf. Es wackelt nie die ganze Seite, nur das, worum es geht, und wer in seinem Betriebssystem um weniger Bewegung gebeten hat, bekommt gar keine.
+
 ## Das Raster
 
 Am Ende ist es eine Frage der Form. Die Beispielanwendung trägt ein Design, das dem Terminal eine Verbeugung macht, ohne es zu imitieren. Alles sitzt auf einem unsichtbaren Raster aus Zellen von neun mal vierundzwanzig Pixeln, gesetzt in der JetBrains Mono. Jeder Kasten ist eine ganze Zahl von Zellen breit, Linien werden in die Zellen hineingezeichnet statt um sie herum, damit nichts um ein Pixel verrutscht. Wer in der Demo `SPC t g` drückt, sieht das Raster. Und der helle Block, der das fokussierte Element markiert, springt nicht, er fliegt: Jede seiner vier Ecken hängt an einer eigenen Feder, die vorderen kommen früher an als die hinteren, sodass er sich auf dem Weg streckt und am Ziel zusammenzieht, wie der Cursor im Editor Neovide. Darüber aber liegen Fotos, Zitate in einer anderen Schrift, Überschriften in doppelter Größe. Es ist das Terminal, wie es hätte aussehen können, wenn man ihm erlaubt hätte, erwachsen zu werden.
@@ -106,7 +116,7 @@ bun install
 bun run demo
 ```
 
-Dann http://localhost:4173 öffnen und `?` drücken.
+Dann http://localhost:4173 öffnen und `?` drücken. Die shadcn-Seite liegt unter http://localhost:4173/shadcn.
 
 ### Die Tasten
 
@@ -122,6 +132,9 @@ Dann http://localhost:4173 öffnen und `?` drücken.
 | `u` `Ctrl-r` | rückgängig, wiederholen |
 | `.` | letzte Änderung noch einmal, dort, wo der Fokus jetzt ist |
 | `f` | Etiketten auf alles, Buchstaben tippen, hinspringen |
+| `/` | die Liste filtern, `Enter` behält, `Esc` hebt auf |
+| `Ctrl-d` `Ctrl-u` | eine halbe Seite weiter, zurück |
+| `y` `n` | Rückfragen beantworten |
 | `SPC` | das eigene Menü |
 | `SPC m` | das Menü des fokussierten Elements |
 | `?` | alles hier, dazu der ganze Menübaum |
@@ -136,5 +149,8 @@ Dann http://localhost:4173 öffnen und `?` drücken.
 | `vimRow { id } children` | Nebeneinander, `h` `l` |
 | `vimItem { id, menu } children` | etwas Fokussierbares, dessen `menu` unter `SPC m` erscheint |
 | `vimTextField { value, onChange, onBlur, multiline, autoFocus }` | ein Textfeld mit Vim darin |
+| `vimListWith`, `vimRowWith`, `vimItemWith` | dasselbe, aber man zeichnet das Element selbst, etwa eine Tabellenzeile |
+| `vimConfirm { question, yes, no }` | eine Ja-Nein-Frage in der Statuszeile, solange es gezeichnet wird |
+| `ShadCN.Vim.Table`, `.Tabs`, `.Form` aus *yoga-shadcn* | Tabellen, Reiter, Textfeld, Auswahl, Kästchen und Schalter, mit Vim |
 | `useTimeline initial update` | Dokument, Änderungsfunktion und Zeitleiste für `u`, `Ctrl-r` und `.` |
 | `menu`, `action`, `group`, `actionWithLabel`, `groupWithLabel` | Menüs, die sich mit `<>` zusammenstecken lassen |

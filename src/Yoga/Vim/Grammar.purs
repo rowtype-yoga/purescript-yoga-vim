@@ -18,7 +18,7 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String.CodeUnits (fromCharArray, toCharArray)
 import Data.String.CodeUnits as String
 
--- | A key as reported by `KeyboardEvent.key`, so `"j"`, `"G"`, `" "`, `"Escape"`.
+-- | A key as reported by `KeyboardEvent.key`, so `"j"`, `"G"`, `" "`, `"Escape"`. Control combinations are written like vim does: `"<C-r>"`.
 type Key = String
 
 newtype Count = Count Int
@@ -68,6 +68,9 @@ data Command
   | ShowHints
   | ShowHelp
   | OpenLeader
+  | Undo Count
+  | Redo Count
+  | Repeat Count
 
 derive instance Eq Command
 
@@ -81,6 +84,9 @@ instance Show Command where
     ShowHints -> "ShowHints"
     ShowHelp -> "ShowHelp"
     OpenLeader -> "OpenLeader"
+    Undo count -> "(Undo " <> show count <> ")"
+    Redo count -> "(Redo " <> show count <> ")"
+    Repeat count -> "(Repeat " <> show count <> ")"
 
 -- | The result of reading the keys typed so far.
 data Step a = NeedMore | Done a | Wrong
@@ -109,6 +115,9 @@ readCommand count = case _ of
   [ "f" ] -> Done ShowHints
   [ "?" ] -> Done ShowHelp
   [ " " ] -> Done OpenLeader
+  [ "u" ] -> Done (Undo count)
+  [ "<C-r>" ] -> Done (Redo count)
+  [ "." ] -> Done (Repeat count)
   keys -> case Array.uncons keys of
     Just { head, tail } | Just operator <- operatorFor head -> readOperation count operator tail
     _ -> readMotion keys <#> Move count

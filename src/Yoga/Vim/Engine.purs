@@ -2,6 +2,7 @@
 module Yoga.Vim.Engine
   ( Mode(..)
   , Env
+  , Change
   , handleKey
   , run
   ) where
@@ -19,10 +20,11 @@ import Web.Event.Event (preventDefault, target)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (text)
 import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isSingleLineInput, isTypingTarget, onDocumentKeydown, visiblePosition)
-import Yoga.Vim.Grammar (Command(..), Key, Operator(..), Step(..), parse)
+import Yoga.Vim.Grammar (Command(..), Count(..), Key, Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
 import Yoga.Vim.Menu (Lookup(..), Menu, entries, groupWithLabel, isEmpty, lookup, menu)
 import Yoga.Vim.Registry (Registry, Snapshot, VimAction, dispatchFor, elementOf, menuOf, snapshot)
+import Yoga.Vim.Timeline (Timeline)
 import Yoga.Vim.Tree (ItemId, covered, itemNear, items, navigate, placeOf)
 
 data Mode
@@ -36,29 +38,52 @@ type Env =
   , readMode :: Effect Mode
   , setMode :: Mode -> Effect Unit
   , globalMenu :: Effect Menu
+  , timeline :: Timeline
+  , lastChange :: Effect (Maybe Change)
+  , rememberChange :: Change -> Effect Unit
   }
+
+-- | What `.` repeats: a command like `dd`, or a menu path like `SPC m a`, replayed on whatever has focus then.
+data Change = ChangedBy Command | ChangedByMenu (Array Key)
 
 -- | Listens to the whole document and returns how to stop.
 handleKey :: Env -> Effect (Effect Unit)
 handleKey env = onDocumentKeydown \event -> do
   typing <- maybe (pure false) isTypingTarget (target (toEvent event))
   mode <- env.readMode
-  if ignored event then pure unit
-  else if typing then leaveTextField event
-  else stepIn env mode (key event) (preventDefault (toEvent event))
-  where
-  ignored event = ctrlKey event || metaKey event || altKey event || Array.elem (key event) modifierKeys
-  modifierKeys = [ "Shift", "Control", "Alt", "Meta", "CapsLock" ]
+  case vimKey event of
+    Nothing -> pure unit
+    Just pressed
+      | typing -> leaveTextField event
+      | otherwise -> stepIn env mode pressed (preventDefault (toEvent event))
+
+-- | The key as the grammar spells it. Other modifier combinations stay with the browser.
+vimKey :: KeyboardEvent -> Maybe Key
+vimKey event
+  | Array.elem (key event) modifierKeys = Nothing
+  | ctrlKey event && key event == "r" = Just "<C-r>"
+  | ctrlKey event || metaKey event || altKey event = Nothing
+  | otherwise = Just (key event)
+
+modifierKeys :: Array Key
+modifierKeys = [ "Shift", "Control", "Alt", "Meta", "CapsLock" ]
 
 stepIn :: Env -> Mode -> Key -> Effect Unit -> Effect Unit
 stepIn env mode pressed consume = case mode of
   Normal pending -> case parse (pending <> [ pressed ]) of
     NeedMore -> consume *> env.setMode (Normal (pending <> [ pressed ]))
-    Done command -> consume *> env.setMode (Normal []) *> run env command
+    Done command -> do
+      consume
+      env.setMode (Normal [])
+      when (changesDocument command) (env.rememberChange (ChangedBy command))
+      run env command
     Wrong -> unless (Array.null pending) consume *> env.setMode (Normal [])
   Leader path current -> consume *> case lookup pressed current of
     Opens submenu -> env.setMode (Leader (path <> [ pressed ]) submenu)
-    Runs action -> env.setMode (Normal []) *> restoringFocus env.registry action
+    Runs action -> do
+      env.setMode (Normal [])
+      env.rememberChange (ChangedByMenu (path <> [ pressed ]))
+      restoringFocus env.registry action
     Missing -> env.setMode (Normal [])
   Hinting typed hints -> consume *> case choose (typed <> pressed) hints of
     Chosen item -> env.setMode (Normal []) *> (snapshot env.registry >>= focusItem item)
@@ -84,6 +109,10 @@ run env = case _ of
   ShowHints -> snapshot env.registry >>= visibleHints >>= Hinting "" >>> env.setMode
   ShowHelp -> leaderMenu env >>= Helping >>> env.setMode
   OpenLeader -> leaderMenu env >>= Leader [] >>> env.setMode
+  Undo count -> flushSync (env.timeline.undo count) >>= focusAfterTimeTravel env.registry
+  Redo count -> flushSync (env.timeline.redo count) >>= focusAfterTimeTravel env.registry
+  Repeat (Count times) -> env.lastChange >>= traverse_ \change ->
+    traverse_ (replay env) (Array.replicate times change)
   where
   withFocused :: (ItemId -> Snapshot -> Effect Unit) -> Effect Unit
   withFocused act = do
@@ -97,6 +126,34 @@ run env = case _ of
   dispatch focused current action = do
     handler <- dispatchFor focused current
     for_ handler \send -> restoringFocus env.registry (send action)
+
+-- | Changes are what `.` repeats; moving, yanking and opening menus are not.
+changesDocument :: Command -> Boolean
+changesDocument = case _ of
+  Operate Delete _ -> true
+  Paste -> true
+  _ -> false
+
+-- | Runs a remembered change again, on whatever has focus now.
+replay :: Env -> Change -> Effect Unit
+replay env = case _ of
+  ChangedBy command -> run env command
+  ChangedByMenu path -> leaderMenu env >>= runPath path
+  where
+  runPath path current = case Array.uncons path of
+    Nothing -> pure unit
+    Just { head, tail } -> case lookup head current of
+      Opens submenu -> runPath tail submenu
+      Runs action -> restoringFocus env.registry action
+      Missing -> pure unit
+
+-- | Undo and redo bring the cursor back to where it was at that point in time.
+focusAfterTimeTravel :: Registry -> Maybe ItemId -> Effect Unit
+focusAfterTimeTravel registry wanted = do
+  current <- snapshot registry
+  for_ wanted (flip focusItem current)
+  focusLost <- focusedItemId <#> isNothing
+  when focusLost (for_ (Array.head (items current.tree)) (flip focusItem current))
 
 -- | Runs an action that may remove the focused item, then focuses whatever took its place.
 restoringFocus :: Registry -> Effect Unit -> Effect Unit

@@ -75,6 +75,8 @@ help leader = div { className: "vim-help" }
     , "p" /\ "paste after"
     , "cc i" /\ "edit"
     , "Enter" /\ "open"
+    , "." /\ "repeat last change"
+    , "u C-r" /\ "undo, redo"
     , "Esc" /\ "back to normal"
     ]
 

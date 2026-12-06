@@ -6,11 +6,11 @@ import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Maybe (Maybe(..))
 import Data.Tuple.Nested ((/\))
-import Data.Variant (Variant, expand, inj, match)
+import Data.Variant (Variant, inj, match)
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
 import React.Basic (JSX)
-import React.Basic.Hooks (component, useState, useState')
+import React.Basic.Hooks (component, useEffect, useState, useState')
 import React.Basic.Hooks as React
 import Type.Proxy (Proxy(..))
 import Web.DOM.NonElementParentNode (getElementById)
@@ -20,7 +20,7 @@ import Web.HTML.Window (document)
 import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, img, p, span)
 import Yoga.Vim.Menu (Menu, action, group, menu)
-import Yoga.Vim.React (ContainerId(..), ItemId(..), VimActionR, vimItem, vimList, vimRoot, vimRow, vimTextField)
+import Yoga.Vim.React (ContainerId(..), ItemId(..), VimAction, useTimeline, vimItem, vimList, vimRoot, vimRow, vimTextField)
 
 main :: Effect Unit
 main = do
@@ -29,142 +29,168 @@ main = do
     reactRoot <- createRoot element
     renderRoot reactRoot (app unit)
 
+-- | The document: what undo travels through.
+type Board = { columns :: Array Column, nextId :: Int }
+
+type Column = { id :: ContainerId, title :: String, key :: String, cards :: Array Card }
+
 type Card = { id :: ItemId, title :: String, detail :: Detail }
 
 data Detail = Plain | Picture String | Quote String | Notes String
 
-type Column = { id :: ContainerId, title :: String, key :: String, cards :: Array Card }
-
-type Board =
-  { columns :: Array Column
-  , register :: Array Card
-  , editing :: Maybe ItemId
-  , nextId :: Int
-  , showGrid :: Boolean
-  }
-
-type BoardAction = VimActionR
-  ( rename :: { card :: ItemId, title :: String }
-  , archive :: ItemId
+type BoardChange = Variant
+  ( remove :: Array ItemId
+  , insertAfter :: { after :: ItemId, cards :: Array Card }
+  , rename :: { card :: ItemId, title :: String }
   , moveTo :: { card :: ItemId, column :: ContainerId }
   , addCard :: Unit
-  , toggleGrid :: Unit
   , editNotes :: { card :: ItemId, text :: String }
   )
 
-type Send = Variant BoardAction -> Effect Unit
+-- | What undo leaves alone: which editor is open, what was yanked, how it looks.
+type Ui = { editing :: Maybe ItemId, register :: Array Card, showGrid :: Boolean }
+
+type Context = { board :: Board, ui :: Ui, change :: BoardChange -> Effect Unit, setUi :: (Ui -> Ui) -> Effect Unit }
 
 app :: Unit -> JSX
 app = unsafePerformEffect do
   component "App" \_ -> React.do
-    board /\ setBoard <- useState initialBoard
-    let send action = setBoard (update action)
-    pure $ div { className: if board.showGrid then "app show-grid" else "app" }
-      [ vimRoot { menu: globalMenu send }
+    board /\ change /\ timeline <- useTimeline initialBoard update
+    ui /\ setUi <- useState initialUi
+    let context = { board, ui, change, setUi }
+    pure $ div { className: if ui.showGrid then "app show-grid" else "app" }
+      [ vimRoot { menu: globalMenu context, timeline }
           [ div { className: "title" }
               [ h1 {} "release.board"
               , p { className: "subtitle" } "A keyboard-first board. Press ? to see every key."
               ]
-          , vimRow { id: ContainerId "board" } (board.columns <#> columnView board send)
+          , vimRow { id: ContainerId "board" } (board.columns <#> columnView context)
           ]
       ]
-  where
-  globalMenu send = menu
-    [ group "b" "board" [ action "n" "new card" (send (inj (Proxy @"addCard") unit)) ]
-    , group "t" "toggle" [ action "g" "grid lines" (send (inj (Proxy @"toggleGrid") unit)) ]
-    ]
 
-columnView :: Board -> Send -> Column -> JSX
-columnView board send column = div { className: "column" }
+globalMenu :: Context -> Menu
+globalMenu context = menu
+  [ group "b" "board" [ action "n" "new card" addCard ]
+  , group "t" "toggle" [ action "g" "grid lines" (context.setUi \ui -> ui { showGrid = not ui.showGrid }) ]
+  ]
+  where
+  addCard = do
+    context.change (inj (Proxy @"addCard") unit)
+    context.setUi _ { editing = Just (freshId context.board.nextId) }
+
+columnView :: Context -> Column -> JSX
+columnView context column = div { className: "column" }
   [ div { className: "column-title" } [ span {} column.title, span { className: "count" } (show (Array.length column.cards)) ]
-  , vimList { id: column.id, dispatch: send <<< expand } (column.cards <#> cardView board send)
+  , vimList { id: column.id, dispatch: onVimAction context } (column.cards <#> cardView context)
   ]
 
-cardView :: Board -> Send -> Card -> JSX
-cardView board send card = vimItem { id: card.id, menu: cardMenu board send card }
+-- | Vim's intents become changes to the board, or UI state that undo leaves alone.
+onVimAction :: Context -> Variant VimAction -> Effect Unit
+onVimAction context = match
+  { delete: \ids -> yank ids *> context.change (inj (Proxy @"remove") ids)
+  , yank: \ids -> yank ids
+  , change: edit
+  , activate: edit
+  , paste: \after -> context.change (inj (Proxy @"insertAfter") { after, cards: context.ui.register })
+  }
+  where
+  yank ids = context.setUi _ { register = Array.filter (\card -> Array.elem card.id ids) (allCards context.board) }
+  edit id = context.setUi _ { editing = Just id }
+
+cardView :: Context -> Card -> JSX
+cardView context card = vimItem { id: card.id, menu: cardMenu context card }
   [ div { className: "card" }
-      [ if board.editing == Just card.id then titleEditor { card, send } else div { className: "card-title" } card.title
-      , detailView send card
+      [ if context.ui.editing == Just card.id then titleEditor { card, context } else div { className: "card-title" } card.title
+      , detailView context card
       ]
   ]
 
-cardMenu :: Board -> Send -> Card -> Menu
-cardMenu board send card = menu
-  [ action "a" "archive" (send (inj (Proxy @"archive") card.id))
-  , group "m" "move to" (board.columns <#> moveTo)
+cardMenu :: Context -> Card -> Menu
+cardMenu context card = menu
+  [ action "a" "archive" (context.change (inj (Proxy @"remove") [ card.id ]))
+  , group "m" "move to" (context.board.columns <#> moveTo)
   ]
   where
-  moveTo column = action column.key column.title (send (inj (Proxy @"moveTo") { card: card.id, column: column.id }))
+  moveTo column = action column.key column.title (context.change (inj (Proxy @"moveTo") { card: card.id, column: column.id }))
 
-detailView :: Send -> Card -> JSX
-detailView send card = case card.detail of
+detailView :: Context -> Card -> JSX
+detailView context card = case card.detail of
   Plain -> mempty
   Picture source -> img { className: "card-picture", src: source, alt: "" }
   Quote quote -> p { className: "card-quote" } quote
-  Notes text -> div { className: "card-notes" }
-    [ vimTextField
-        { value: text
-        , onChange: \changed -> send (inj (Proxy @"editNotes") { card: card.id, text: changed })
-        , onBlur: pure unit
-        , multiline: true
-        , autoFocus: false
-        }
-    ]
+  Notes text -> div { className: "card-notes" } [ notesEditor { card, text, context } ]
 
-titleEditor :: { card :: Card, send :: Send } -> JSX
+-- | Edits stay local while typing and become one change on leaving, so `u` undoes the whole edit.
+titleEditor :: { card :: Card, context :: Context } -> JSX
 titleEditor = unsafePerformEffect do
-  component "TitleEditor" \{ card, send } -> React.do
+  component "TitleEditor" \{ card, context } -> React.do
     title /\ setTitle <- useState' card.title
     pure $ div { className: "card-title-input" }
       [ vimTextField
           { value: title
           , onChange: setTitle
-          , onBlur: send (inj (Proxy @"rename") { card: card.id, title })
+          , onBlur: commit context card title
           , multiline: false
           , autoFocus: true
           }
       ]
+  where
+  commit context card title = do
+    when (title /= card.title) (context.change (inj (Proxy @"rename") { card: card.id, title }))
+    context.setUi _ { editing = Nothing }
 
-update :: Variant BoardAction -> Board -> Board
+notesEditor :: { card :: Card, text :: String, context :: Context } -> JSX
+notesEditor = unsafePerformEffect do
+  component "NotesEditor" \{ card, text, context } -> React.do
+    draft /\ setDraft <- useState' text
+    useEffect text (setDraft text $> mempty)
+    pure $ vimTextField
+      { value: draft
+      , onChange: setDraft
+      , onBlur: when (draft /= text) (context.change (inj (Proxy @"editNotes") { card: card.id, text: draft }))
+      , multiline: true
+      , autoFocus: false
+      }
+
+update :: BoardChange -> Board -> Board
 update = match
-  { delete: \ids board -> (withoutCards ids board) { register = cardsWithIds ids board }
-  , yank: \ids board -> board { register = cardsWithIds ids board }
-  , change: \id board -> board { editing = Just id }
-  , activate: \id board -> board { editing = Just id }
-  , paste: \after board -> pasteAfter after board
-  , rename: \{ card, title } board -> (mapCards (\each -> if each.id == card then each { title = title } else each) board) { editing = Nothing }
-  , archive: \id board -> withoutCards [ id ] board
+  { remove: \ids -> withoutCards ids
+  , insertAfter: \{ after, cards } board -> insertAfter after cards board
+  , rename: \{ card, title } -> mapCards card _ { title = title }
   , moveTo: \{ card, column } board -> moveCard card column board
   , addCard: \_ board -> addCard board
-  , toggleGrid: \_ board -> board { showGrid = not board.showGrid }
-  , editNotes: \{ card, text } board -> mapCards (\each -> if each.id == card then each { detail = Notes text } else each) board
+  , editNotes: \{ card, text } -> mapCards card _ { detail = Notes text }
   }
   where
-  allCards board = board.columns >>= _.cards
-  cardsWithIds ids board = Array.filter (\card -> Array.elem card.id ids) (allCards board)
   withoutCards ids = mapColumns \column -> column { cards = Array.filter (\card -> not (Array.elem card.id ids)) column.cards }
-  mapCards f = mapColumns \column -> column { cards = map f column.cards }
+  mapCards id f = mapColumns \column -> column { cards = column.cards <#> \card -> if card.id == id then f card else card }
   mapColumns f board = board { columns = map f board.columns }
 
-  pasteAfter after board = do
-    let copies = Array.mapWithIndex (\offset card -> card { id = freshId (board.nextId + offset) }) board.register
-    let insertAfter cards = case Array.findIndex (\card -> card.id == after) cards of
-          Just index -> Array.take (index + 1) cards <> copies <> Array.drop (index + 1) cards
-          Nothing -> cards
-    (mapColumns (\column -> column { cards = insertAfter column.cards }) board) { nextId = board.nextId + Array.length copies }
+  insertAfter after cards board = do
+    let copies = Array.mapWithIndex (\offset card -> card { id = freshId (board.nextId + offset) }) cards
+    let placed column = case Array.findIndex (\card -> card.id == after) column.cards of
+          Just index -> column { cards = Array.take (index + 1) column.cards <> copies <> Array.drop (index + 1) column.cards }
+          Nothing -> column
+    (mapColumns placed board) { nextId = board.nextId + Array.length copies }
 
   moveCard id target board = case Array.find (\card -> card.id == id) (allCards board) of
     Nothing -> board
-    Just card -> (withoutCards [ id ] board) # mapColumns \column ->
+    Just card -> withoutCards [ id ] board # mapColumns \column ->
       if column.id == target then column { cards = Array.snoc column.cards card } else column
 
   addCard board = do
-    let id = freshId board.nextId
-    let fresh = { id, title: "", detail: Plain }
+    let fresh = { id: freshId board.nextId, title: "", detail: Plain }
     (mapColumns (\column -> if column.id == ContainerId "todo" then column { cards = Array.cons fresh column.cards } else column) board)
-      { nextId = board.nextId + 1, editing = Just id }
+      { nextId = board.nextId + 1 }
 
-  freshId number = ItemId ("card-" <> show number)
+allCards :: Board -> Array Card
+allCards board = board.columns >>= _.cards
+
+freshId :: Int -> ItemId
+freshId number = ItemId ("card-" <> show number)
+
+initialUi :: Ui
+initialUi = { editing: Nothing, register: [], showGrid: false }
 
 initialBoard :: Board
 initialBoard =
@@ -196,8 +222,5 @@ initialBoard =
             ]
         }
       ]
-  , register: []
-  , editing: Nothing
   , nextId: 1
-  , showGrid: false
   }

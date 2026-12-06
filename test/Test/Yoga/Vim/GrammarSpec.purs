@@ -52,6 +52,10 @@ spec = describe "Yoga.Vim.Grammar" do
       typed "?" `shouldEqual` Done ShowHelp
       typed " " `shouldEqual` Done OpenLeader
       parse [ "Enter" ] `shouldEqual` Done Activate
+    it "u, Ctrl-r and . take counts" do
+      typed "3u" `shouldEqual` Done (Undo (Count 3))
+      parse [ "<C-r>" ] `shouldEqual` Done (Redo (Count 1))
+      typed "2." `shouldEqual` Done (Repeat (Count 2))
     it "unknown keys are wrong" do
       typed "z" `shouldEqual` Wrong
       parse [ "Escape" ] `shouldEqual` Wrong

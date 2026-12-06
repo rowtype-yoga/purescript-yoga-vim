@@ -29,13 +29,15 @@ import Yoga.Vim.Menu (Menu)
 import Yoga.Vim.Registry (Dispatch, Node(ItemNode, ContainerNode), register, useRegistry)
 import Yoga.Vim.Registry (VimAction, VimActionR, Dispatch) as Exports
 import Yoga.Vim.TextField (vimTextField) as Exports
+import Yoga.Vim.Timeline (Timeline)
+import Yoga.Vim.Timeline (Timeline, useTimeline, noTimeline) as Exports
 import Yoga.Vim.Tree (ItemId(..), ContainerId(..)) as Exports
 import Yoga.Vim.Registry as Registry
 import Yoga.Vim.Tree (ContainerId(..), ItemId(..), Layout(..))
 
--- | Owns the keyboard: reads vim commands from every key press outside text fields. `menu` is the global `SPC` menu.
-vimRoot :: { menu :: Menu } -> Array JSX -> JSX
-vimRoot { menu } children = rootComponent { menu, children }
+-- | Owns the keyboard: reads vim commands from every key press outside text fields. `menu` is the global `SPC` menu, `timeline` is what `u` and `Ctrl-r` travel through (from `useTimeline`, or `noTimeline`).
+vimRoot :: { menu :: Menu, timeline :: Timeline } -> Array JSX -> JSX
+vimRoot { menu, timeline } children = rootComponent { menu, timeline, children }
 
 -- | Items stacked vertically: `j`, `k`, `gg`, `G` move between them. Operators on its items go to `dispatch`.
 vimList :: { id :: ContainerId, dispatch :: Dispatch } -> Array JSX -> JSX
@@ -49,19 +51,33 @@ vimRow { id } children = containerComponent { id, layout: Horizontal, dispatch: 
 vimItem :: { id :: ItemId, menu :: Menu } -> Array JSX -> JSX
 vimItem { id, menu } children = itemComponent { id, menu, children }
 
-rootComponent :: { menu :: Menu, children :: Array JSX } -> JSX
+rootComponent :: { menu :: Menu, timeline :: Timeline, children :: Array JSX } -> JSX
 rootComponent = unsafePerformEffect do
-  component "VimRoot" \{ menu, children } -> React.do
+  component "VimRoot" \{ menu, timeline, children } -> React.do
     registry <- useRegistry
     mode /\ setModeState <- useState' (Normal [])
     textMode /\ setTextMode <- useState' Nothing
     modeRef <- useRef (Normal [])
-    menuRef <- useRef menu
-    useEffectAlways (writeRef menuRef menu $> mempty)
-    let env = { registry, readMode: readRef modeRef, setMode: \next -> writeRef modeRef next *> setModeState next, globalMenu: readRef menuRef }
+    lastChangeRef <- useRef Nothing
+    latestProps <- useRef { menu, timeline }
+    useEffectAlways (writeRef latestProps { menu, timeline } $> mempty)
+    let env = envFor { registry, modeRef, setModeState, lastChangeRef, latestProps }
     useEffectOnce (handleKey env)
     pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode })
       (children <> [ overlays mode textMode ])
+  where
+  envFor { registry, modeRef, setModeState, lastChangeRef, latestProps } =
+    { registry
+    , readMode: readRef modeRef
+    , setMode: \next -> writeRef modeRef next *> setModeState next
+    , globalMenu: readRef latestProps <#> _.menu
+    , timeline:
+        { undo: \count -> readRef latestProps >>= \props -> props.timeline.undo count
+        , redo: \count -> readRef latestProps >>= \props -> props.timeline.redo count
+        }
+    , lastChange: readRef lastChangeRef
+    , rememberChange: writeRef lastChangeRef <<< Just
+    }
 
 containerComponent :: { id :: ContainerId, layout :: Layout, dispatch :: Maybe Dispatch, children :: Array JSX } -> JSX
 containerComponent = unsafePerformEffect do

@@ -96,10 +96,10 @@ foreign import boundingRectImpl :: EffectFn1 Element { left :: Number, top :: Nu
 foreign import viewportImpl :: Effect { width :: Number, height :: Number }
 
 -- | Commits React updates before returning, so focus can be restored right after an action.
-flushSync :: Effect Unit -> Effect Unit
+flushSync :: forall a. Effect a -> Effect a
 flushSync = runEffectFn1 flushSyncImpl
 
-foreign import flushSyncImpl :: EffectFn1 (Effect Unit) Unit
+foreign import flushSyncImpl :: forall a. EffectFn1 (Effect a) a
 
 -- | Listens in the capture phase so vim keys win over page handlers. Returns the unsubscribe.
 onDocumentKeydown :: (KeyboardEvent -> Effect Unit) -> Effect (Effect Unit)

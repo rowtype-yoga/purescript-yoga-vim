@@ -25,7 +25,7 @@ export const boundingRectImpl = (element) => {
 
 export const viewportImpl = () => ({ width: window.innerWidth, height: window.innerHeight });
 
-export const flushSyncImpl = (effect) => flushSync(effect);
+export const flushSyncImpl = (effect) => flushSync(() => effect());
 
 export const onDocumentKeydownImpl = (handler) => {
   document.addEventListener("keydown", handler, true);

@@ -1,8 +1,22 @@
-# yoga-vim
+SOFTWARE
 
-Vim keys for React apps, in PureScript. Your app gets `j`/`k`, `dd`, `p`, `u`, `.`, a `SPC` menu, `f` jump hints and `?` help, and every text field has vim inside it too.
+# Die Rückkehr der Tasten
 
-The idea: you don't need a TUI to get TUI ergonomics. Keep the keyboard, keep the fonts, keep the pictures.
+Seit fast fünfzig Jahren tippen Programmierer `j`, wenn sie nach unten wollen. Eine kleine Bibliothek namens *yoga-vim* will diese Gewohnheit endlich dorthin bringen, wo heute alles stattfindet: in den Browser.
+
+---
+
+Im Jahr 1976 saß ein Doktorand in Berkeley namens Bill Joy vor einem Terminal vom Typ ADM-3A und schrieb einen Texteditor. Das Gerät hatte keine Pfeiltasten. Dafür standen kleine Pfeile auf den Tasten H, J, K und L, und die Escape-Taste lag dort, wo heute der Tabulator liegt. Joy nannte sein Programm *vi*. Das Terminal ist längst verschwunden, die Tastatur hat sich verändert, Berkeley hat andere Sorgen. Geblieben ist eine Handbewegung: Wer heute in einem Rechenzentrum, einem Start-up oder einer Universität Code schreibt, drückt sehr wahrscheinlich `j`, um eine Zeile tiefer zu kommen. Er denkt dabei nicht mehr nach. Das ist der Punkt.
+
+Man könnte diese Treue für Nostalgie halten, und mancher Spott über die Vim-Gemeinde, die ihre Konfigurationsdateien pflegt wie andere ihre Schrebergärten, ist berechtigt. Aber wer einmal gesehen hat, wie jemand mit `d2j` drei Zeilen löscht, ohne die Hände von der Grundreihe zu nehmen, versteht, dass es hier nicht um Gefühl geht. Es geht um Grammatik. Vim hat Verben (`d` für löschen, `y` für kopieren, `c` für ändern), es hat Bewegungen, die als Objekte dienen, und es hat Zahlen. Man spricht mit dem Programm, in ganzen, kurzen Sätzen.
+
+Dass diese Sprache in den vergangenen Jahren eine erstaunliche Renaissance erlebt hat, liegt an einer Gattung, die man eigentlich für ausgestorben hielt: den TUIs, den Programmen, die im Terminal laufen und sich ganz mit der Tastatur bedienen lassen. Dateimanager, Git-Oberflächen, Mailprogramme, alle zurück im schwarzen Fenster. Ihre Anhänger loben die Geschwindigkeit, die Ruhe, die Abwesenheit der Maus. Was sie dabei stillschweigend in Kauf nehmen, ist eine Welt aus einer einzigen Schriftart, in einer einzigen Größe, ohne Bilder. Ein Raster aus Zeichen, wie 1976.
+
+## Die These
+
+*yoga-vim* beginnt mit einer einfachen Behauptung: Man muss sich nicht entscheiden. Die Ergonomie des Terminals lasse sich ins Web holen, ohne dessen Armut mitzunehmen. Eine Oberfläche könne `j` und `k` verstehen und trotzdem Fotos zeigen, Überschriften in einer anderen Schrift setzen, Dinge doppelt so groß darstellen, wenn sie wichtig sind.
+
+Die Bibliothek ist in PureScript geschrieben, einer streng typisierten Sprache, die zu JavaScript übersetzt wird, und sie setzt auf React auf. Das klingt nach Fachjargon, und das ist es auch. Bemerkenswert ist eher, wie wenig man schreiben muss. Eine vollständige Einkaufsliste, in der man mit Vim-Befehlen navigiert, löscht, rückgängig macht und wiederholt, passt auf eine Bildschirmseite:
 
 ```purescript
 todos :: Unit -> JSX
@@ -29,109 +43,98 @@ update :: Change -> Array String -> Array String
 update (Remove gone) = Array.filter (\item -> not (Array.elem item gone))
 ```
 
-That's a whole app. `j` and `k` move, `dd` deletes, `d2j` deletes three, `u` brings them back, `.` deletes again, `SPC f c` clears everything. The full file is [`demo/src/Demo/Minimal.purs`](demo/src/Demo/Minimal.purs).
+Mit `j` und `k` wandert man durch die Liste. `dd` löscht einen Eintrag, `d2j` drei. `u` holt sie zurück, `.` löscht wieder. Wer die Leertaste drückt und dann `f` und `c`, leert die ganze Liste. Die Datei liegt im Projekt unter [`demo/src/Demo/Minimal.purs`](demo/src/Demo/Minimal.purs) und wird bei jedem Build mitübersetzt, sie lügt also nicht.
 
-## Try it
+## Wer was entscheidet
+
+Die vielleicht klügste Entscheidung der Bibliothek ist eine Zurückhaltung. Sie fasst die Daten der Anwendung nicht an. Drückt jemand `dd`, löscht *yoga-vim* nichts. Es meldet nur, was gemeint war: *Diese Einträge sollen weg.* Was »weg« bedeutet, entscheidet die Anwendung. In einer Aufgabenliste mag es Archivieren heißen, in einem Dateibrowser Papierkorb, in einem Kalender Absagen. Fünf solcher Absichten kennt die Bibliothek: löschen, kopieren, ändern, einfügen, öffnen. Jede Liste bekommt ihren eigenen Empfänger, sodass dasselbe `dd` an verschiedenen Stellen Verschiedenes tun kann.
+
+Gebaut wird eine Oberfläche aus vier Bausteinen. `vimRoot` umschließt die Anwendung und übernimmt die Tastatur. `vimList` stapelt Dinge übereinander, durch die man mit `j` und `k` geht. `vimRow` stellt sie nebeneinander, für `h` und `l`. `vimItem` schließlich ist alles, was den Fokus bekommen kann. Verschachtelt ergibt das etwa ein Kanban-Board: eine Reihe aus Spalten, jede Spalte eine Liste aus Karten. Springt man mit `l` in die Nachbarspalte, landet man auf der Karte, die der vorherigen am nächsten liegt. Es ist eine Kleinigkeit, und man bemerkt sie erst, wenn sie fehlt.
+
+Der Fokus ist dabei echter Browser-Fokus, kein aufgemaltes Kästchen. Screenreader und Stilregeln verstehen ihn ohne weiteres Zutun.
+
+## Die Leertaste als Speisekarte
+
+Wer Emacs-Varianten wie Spacemacs kennt, wird das nächste Element wiedererkennen. Ein Druck auf die Leertaste öffnet ein Menü, das am unteren Bildschirmrand erscheint und zeigt, welche Taste was bewirkt. Untermenüs öffnen weitere Ebenen. `SPC m` zeigt stets das Menü des Elements, das gerade den Fokus hat, die Karte, die Datei, den Termin.
+
+Menüs lassen sich zusammenstecken wie Bausteine. Gleiche Tasten verschmelzen, und bei Konflikten gewinnt die rechte Seite. Mit einer einzigen Zeile überschreibt man also eine Voreinstellung:
+
+```purescript
+defaults <> menu [ action "s" "save" saveNow ]
+```
+
+Und wer sich nicht erinnert, drückt `?`. Dann steht alles auf dem Bildschirm, jede Bewegung, jede Aktion, der vollständige Baum aller Menüs. Die Hilfe ist nicht gepflegt, sie wird aus denselben Daten erzeugt, die auch die Tasten steuern. Sie kann gar nicht veralten.
+
+Eine dritte Anleihe stammt von *Vimium*, einer Browsererweiterung. Drückt man `f`, erhält jedes sichtbare Element ein kleines Etikett aus ein, zwei Buchstaben. Tippt man sie, springt der Fokus dorthin. Eine Maus braucht man dafür nicht, man muss nur lesen können.
+
+## Zeitreisen
+
+Es gibt eine Taste, die in Vim mehr Vertrauen stiftet als alle anderen: `u`, für *undo*. Wer weiß, dass jeder Fehler umkehrbar ist, arbeitet schneller. *yoga-vim* nimmt das ernst. Die Anwendung beschreibt ihre Änderungen als kleine Ereignisse, und ein einziger Aufruf, `useTimeline`, macht daraus eine Zeitleiste:
+
+```purescript
+document /\ change /\ timeline <- useTimeline initial update
+```
+
+Technisch ist das schlicht. Jede Änderung legt eine Momentaufnahme des Dokuments ab, `u` kehrt zur vorherigen zurück, `Ctrl-r` geht wieder vorwärts, `3u` drei Schritte auf einmal. Feiner ist ein Detail, das man eher fühlt als sieht: Der Fokus reist mit. Nach dem Rückgängigmachen steht man dort, wo man vor der Änderung stand, und nicht irgendwo am Anfang der Liste.
+
+Und dann ist da noch der Punkt. In Vim wiederholt `.` die letzte Änderung, und Kenner halten ihn für die eleganteste Taste der Tastatur. Hier tut er dasselbe: Wer eine Karte über das Menü in die Spalte »Erledigt« verschoben hat, geht zur nächsten Karte und drückt `.`, und sie folgt.
+
+Eine Unterscheidung verlangt die Bibliothek allerdings von ihren Nutzern. Nicht alles gehört in die Zeitleiste. Welcher Editor gerade offen ist, was in der Zwischenablage liegt, ob Hilfslinien sichtbar sind: Das ist Zustand der Oberfläche, nicht des Dokuments. Würde man ihn mitspeichern, finge `u` an, Eingabefelder wieder zu öffnen. Wer keine Zeitleiste will, übergibt `noTimeline`.
+
+## Zwei Vims in einem
+
+Das schwierigste Problem verbirgt sich in den Textfeldern. Wer Vim gewohnt ist, will auch im Eingabefeld Vim, mit Normalmodus, Einfügemodus und allem, was dazugehört. Dann aber gibt es plötzlich zwei Vims: eines für die Anwendung, eines für den Text. Wem gehört die Escape-Taste?
+
+*yoga-vim* löst das mit dem Editor CodeMirror und dessen Vim-Modus und vor allem mit Aufmerksamkeit für die Ränder. `i` auf einem Element springt in dessen Textfeld. Ein leeres Feld beginnt gleich im Einfügemodus, weil man dort ohnehin schreiben will. Escape im Normalmodus führt zurück zur Anwendung. Und wer in der letzten Zeile eines Textes `j` drückt, verlässt das Feld nach unten, zur nächsten Karte, als wäre der Text nur ein weiterer Abschnitt der Liste. Die Statuszeile am unteren Rand verrät jederzeit, welches der beiden Vims gerade zuhört: `NORMAL` für die Anwendung, `TEXT INSERT` oder `TEXT NORMAL` für das Feld.
+
+Ein kleiner Rat steckt noch darin. Wer seine Änderung erst beim Verlassen des Feldes einträgt und nicht bei jedem Tastendruck, macht später mit einem einzigen `u` die ganze Bearbeitung rückgängig statt eines einzelnen Buchstabens.
+
+## Das Raster
+
+Am Ende ist es eine Frage der Form. Die Beispielanwendung trägt ein Design, das dem Terminal eine Verbeugung macht, ohne es zu imitieren. Alles sitzt auf einem unsichtbaren Raster aus Zellen von neun mal vierundzwanzig Pixeln, gesetzt in der JetBrains Mono. Jeder Kasten ist eine ganze Zahl von Zellen breit, Linien werden in die Zellen hineingezeichnet statt um sie herum, damit nichts um ein Pixel verrutscht. Wer in der Demo `SPC t g` drückt, sieht das Raster. Darüber aber liegen Fotos, Zitate in einer anderen Schrift, Überschriften in doppelter Größe. Es ist das Terminal, wie es hätte aussehen können, wenn man ihm erlaubt hätte, erwachsen zu werden.
+
+Das Design ist nur ein Stylesheet ([`demo/grid.css`](demo/grid.css)) und keine Pflicht. Die Elemente der Bibliothek tragen Klassen wie `vim-item`, `vim-status`, `vim-which-key`, `vim-hint` und `vim-help`, und jeder darf sie gestalten, wie er mag.
+
+Ob die Welt eine weitere Art braucht, Listen zu bedienen, wird sie selbst entscheiden. Aber es hat etwas Versöhnliches, dass eine Handbewegung von einem Terminal aus dem Jahr 1976 hier einen Ort findet, an dem es Bilder gibt.
+
+---
+
+### Zum Ausprobieren
 
 ```sh
 bun install
 bun run demo
 ```
 
-Then open http://localhost:4173 and press `?`.
+Dann http://localhost:4173 öffnen und `?` drücken.
 
-## The pieces
+### Die Tasten
 
-| You write | You get |
+| Tasten | Wirkung |
 |---|---|
-| `vimRoot { menu, timeline } children` | The keyboard. Put it around your app once. |
-| `vimList { id, dispatch } children` | Items stacked vertically. `j`, `k`, `gg`, `G` move between them. |
-| `vimRow { id } children` | Things side by side. `h` and `l` move between them. |
-| `vimItem { id, menu } children` | Something focusable. Its `menu` shows up under `SPC m`. |
-| `vimTextField { value, onChange, onBlur, multiline, autoFocus }` | A text field with vim in it. |
+| `j` `k` `h` `l`, Pfeiltasten | bewegen |
+| `gg` `G` | zum Anfang, zum Ende |
+| `3j` | Zahlen gehen überall |
+| `dd` `3dd` `d2j` `dG` | löschen |
+| `yy` `p` | kopieren, dahinter einfügen |
+| `cc` `i` | bearbeiten |
+| `Enter` | öffnen |
+| `u` `Ctrl-r` | rückgängig, wiederholen |
+| `.` | letzte Änderung noch einmal, dort, wo der Fokus jetzt ist |
+| `f` | Etiketten auf alles, Buchstaben tippen, hinspringen |
+| `SPC` | das eigene Menü |
+| `SPC m` | das Menü des fokussierten Elements |
+| `?` | alles hier, dazu der ganze Menübaum |
+| `Esc` | zurück in den Normalmodus |
 
-Nest them however you like. A board is a `vimRow` of `vimList`s; `h` and `l` jump between columns and land on the closest card.
+### Die Bausteine
 
-Focus is real DOM focus, so screen readers and `:focus` styles just work.
-
-## Keys
-
-| Keys | What happens |
+| Man schreibt | Man bekommt |
 |---|---|
-| `j` `k` `h` `l`, arrows | move |
-| `gg` `G` | first, last |
-| `3j` | counts work everywhere |
-| `dd` `3dd` `d2j` `dG` | delete |
-| `yy` `p` | yank, paste after |
-| `cc` `i` `Enter` | edit, open |
-| `u` `Ctrl-r` | undo, redo |
-| `.` | do the last change again, on whatever has focus now |
-| `f` | label everything on screen, type a label to jump there |
-| `SPC` | your menu |
-| `SPC m` | the focused item's menu |
-| `?` | all of this, plus your whole `SPC` tree |
-| `Esc` | back to normal |
-
-## Actions
-
-vim doesn't touch your data. It tells you what the user meant, and you decide what that means for your app.
-
-```purescript
-type VimAction =
-  ( delete :: Array ItemId
-  , yank :: Array ItemId
-  , change :: ItemId
-  , paste :: ItemId
-  , activate :: ItemId
-  )
-```
-
-Each `vimList` gets its own `dispatch`, so `dd` in a list of cards and `dd` in a list of files can do completely different things. `delete` carries every item the motion covered, so `d2j` is one call with three ids.
-
-## Menus
-
-A `Menu` is a tree of keys. Menus merge by key and the right side wins, so you override defaults with `<>`:
-
-```purescript
-defaults <> menu [ action "s" "save" saveNow ]
-```
-
-Groups with the same key merge too, so two parts of your app can both add to `SPC b`.
-
-- **`action key label effect`**: runs `effect`.
-- **`group key label entries`**: opens a submenu.
-- **`actionWithLabel`, `groupWithLabel`**: the same, with JSX labels instead of strings.
-
-The global menu goes into `vimRoot`. Each item's menu goes into its `vimItem` and appears under `SPC m` while that item has focus.
-
-## Undo
-
-```purescript
-document /\ change /\ timeline <- useTimeline initial update
-```
-
-`update :: change -> document -> document` is your reducer. Every `change` you call becomes a step `u` can go back to, and `timeline` goes into `vimRoot`. That's all you need for undo, redo and counts like `3u`.
-
-Focus comes along. `u` puts focus back where it was before the change, and `Ctrl-r` puts it where you were when you undid it.
-
-Only put things in the document that should be undoable. Which editor is open, what's in the yank register and whether the grid is showing don't belong there, or `u` would start reopening editors. Keep those in plain `useState`.
-
-Don't want undo? Pass `noTimeline`.
-
-## Text fields
-
-`vimTextField` is CodeMirror with vim mode, and its edges are part of your app's navigation:
-
-- **Getting in**: `i` on an item focuses the first field inside it. If there isn't one, your `dispatch` gets a `change` instead, so you can open an editor. An empty field starts in insert mode.
-- **Getting out**: `Esc` in normal mode goes back to the item. In a single-line field, `Enter` also leaves.
-- **Moving on**: `j` on the last line goes to the next item, `k` on the first line to the previous one.
-
-The status line always tells you which vim has the keys: `NORMAL` for the app, `TEXT INSERT` / `TEXT NORMAL` / `TEXT VISUAL` for the field.
-
-`onChange` fires on every keystroke and `onBlur` when you leave. If you call `change` from `onBlur` instead of `onChange`, a whole edit is one undo step instead of one per letter. The demo's `TitleEditor` does exactly that.
-
-## Looks
-
-The demo ships a character-grid theme in [`demo/grid.css`](demo/grid.css). Everything is JetBrains Mono on a fixed 9×24px cell, every box is a whole number of cells, and lines are drawn inside the cells so nothing ever drifts off the grid. Press `SPC t g` in the demo to see the grid.
-
-It's only CSS. The library's elements carry `vim-item`, `vim-status`, `vim-which-key`, `vim-hint` and `vim-help` classes, so style them however you want.
+| `vimRoot { menu, timeline } children` | die Tastatur, einmal um die ganze Anwendung |
+| `vimList { id, dispatch } children` | Untereinander, `j` `k` `gg` `G` |
+| `vimRow { id } children` | Nebeneinander, `h` `l` |
+| `vimItem { id, menu } children` | etwas Fokussierbares, dessen `menu` unter `SPC m` erscheint |
+| `vimTextField { value, onChange, onBlur, multiline, autoFocus }` | ein Textfeld mit Vim darin |
+| `useTimeline initial update` | Dokument, Änderungsfunktion und Zeitleiste für `u`, `Ctrl-r` und `.` |
+| `menu`, `action`, `group`, `actionWithLabel`, `groupWithLabel` | Menüs, die sich mit `<>` zusammenstecken lassen |

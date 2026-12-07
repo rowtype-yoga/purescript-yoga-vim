@@ -12,12 +12,11 @@ import React.Basic (JSX)
 import React.Basic.Hooks (component, useState')
 import React.Basic.Hooks as React
 import ShadCN.Badge (badgeDestructive, badgeOutline, badgeSecondary)
-import ShadCN.Progress (progress)
 import ShadCN.ScrollArea (scrollArea)
 import ShadCN.Sonner (sonner, toast)
-import ShadCN.Spinner (spinner)
 import ShadCN.Table (shadTable, tableCell, tableHead, tableHeader, tableRow)
 import ShadCN.Tabs (tabs, tabsContent)
+import ShadCN.Terminal (textProgress, textSpinner)
 import ShadCN.Vim.Form (vimCheckbox, vimInput, vimSelect, vimSwitch)
 import ShadCN.Vim.Table (vimTableBody, vimTableRow)
 import ShadCN.Vim.Tabs (vimTabsList, vimTabsTrigger)
@@ -95,7 +94,7 @@ releaseTable dispatch rows = shadTable {}
   releaseRow release = vimTableRow { id: ItemId release.version, menu: mempty }
     [ tableCell {} release.version
     , tableCell {} (statusBadge release.status)
-    , tableCell { className: "w-48" } (progress release.rollout {})
+    , tableCell {} (textProgress { value: release.rollout, width: 20 })
     , tableCell {} release.owner
     ]
 
@@ -124,7 +123,7 @@ settingsForm = unsafePerformEffect do
 statusBadge :: Status -> JSX
 statusBadge = case _ of
   Shipped -> badgeSecondary { className: "status status-shipped" } "shipped"
-  Building -> badgeOutline { className: "status status-building" } [ spinner { className: "size-3" }, text "building" ]
+  Building -> badgeOutline { className: "status status-building" } [ textSpinner, text " building" ]
   Failed -> badgeDestructive { className: "status status-failed" } "failed"
 
 buildSteps :: JSX
@@ -141,7 +140,7 @@ buildSteps = vimList { id: ContainerId "steps", dispatch: ignoreActions } ((step
     | n `mod` 5 == 0 = "test: ok " <> show n
     | otherwise = "compile: Module.Number" <> show n
   stepRow { name, done } = vimItem { id: ItemId name, menu: mempty }
-    [ div { className: "build-step" } [ span {} (text name), progress done {} ] ]
+    [ div { className: "build-step" } [ span {} (text name), textProgress { value: done, width: 24 } ] ]
   steps =
     [ { name: "compile", done: 100.0 }
     , { name: "test", done: 100.0 }

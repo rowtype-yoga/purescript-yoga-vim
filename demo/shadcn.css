@@ -71,3 +71,8 @@
 .vim-shadcn .status-shipped { color: var(--mint); }
 .vim-shadcn .status-building { color: var(--violet); }
 .vim-shadcn .status-failed { color: var(--pink); }
+/* Bars and spinners are text: they take the grid and the palette like any other characters. */
+.text-progress { white-space: pre; }
+.text-progress-filled { color: var(--violet); }
+.text-progress-empty { color: var(--line); }
+.text-spinner { color: var(--violet); }

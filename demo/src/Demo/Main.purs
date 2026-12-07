@@ -132,6 +132,7 @@ titleEditor = unsafePerformEffect do
           , onBlur: commit context card title
           , multiline: false
           , autoFocus: true
+          , placeholder: ""
           }
       ]
   where
@@ -150,6 +151,7 @@ notesEditor = unsafePerformEffect do
       , onBlur: when (draft /= text) (context.change (inj (Proxy @"editNotes") { card: card.id, text: draft }))
       , multiline: true
       , autoFocus: false
+      , placeholder: ""
       }
 
 update :: BoardChange -> Board -> Board

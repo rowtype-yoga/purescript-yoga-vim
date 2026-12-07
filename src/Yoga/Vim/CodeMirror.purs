@@ -24,12 +24,15 @@ module Yoga.Vim.CodeMirror
   , hasFocus
   , focusEditor
   , destroyEditor
+  , editorWithin
+  , typeKeys
+  , placeholderExtension
   ) where
 
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (isJust)
+import Data.Maybe (Maybe, isJust)
 import Data.Nullable (Nullable, toMaybe)
 import Effect (Effect)
 import Effect.Uncurried (EffectFn1, EffectFn2, EffectFn3, mkEffectFn1, runEffectFn1, runEffectFn2, runEffectFn3)
@@ -147,3 +150,21 @@ destroyEditor :: Editor -> Effect Unit
 destroyEditor = runEffectFn1 destroyEditorImpl
 
 foreign import destroyEditorImpl :: EffectFn1 Editor Unit
+
+-- | The editor whose DOM sits inside `element`, if there is one.
+editorWithin :: Element -> Effect (Maybe Editor)
+editorWithin element = runEffectFn1 editorWithinImpl element <#> toMaybe
+
+foreign import editorWithinImpl :: EffectFn1 Element (Nullable Editor)
+
+-- | Types the keys into the editor's vim, as if they had been pressed there.
+typeKeys :: Array String -> Editor -> Effect Unit
+typeKeys keys editor = runEffectFn2 typeKeysImpl editor keys
+
+foreign import typeKeysImpl :: EffectFn2 Editor (Array String) Unit
+
+-- | Shown while the editor is empty.
+placeholderExtension :: String -> Extension
+placeholderExtension = placeholderImpl
+
+foreign import placeholderImpl :: String -> Extension

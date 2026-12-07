@@ -85,7 +85,7 @@ Eine Unterscheidung verlangt die Bibliothek allerdings von ihren Nutzern. Nicht 
 
 Das schwierigste Problem verbirgt sich in den Textfeldern. Wer Vim gewohnt ist, will auch im Eingabefeld Vim, mit Normalmodus, Einfügemodus und allem, was dazugehört. Dann aber gibt es plötzlich zwei Vims: eines für die Anwendung, eines für den Text. Wem gehört die Escape-Taste?
 
-*yoga-vim* löst das mit dem Editor CodeMirror und dessen Vim-Modus und vor allem mit Aufmerksamkeit für die Ränder. `i` auf einem Element springt in dessen Textfeld. Ein leeres Feld beginnt gleich im Einfügemodus, weil man dort ohnehin schreiben will. Escape im Normalmodus führt zurück zur Anwendung, und nur Escape. Wer im Text `j` drückt, bleibt im Text, auch in der letzten Zeile; ein Feld, das man aus Versehen verlässt, wäre schlimmer als eines, das man bewusst verlassen muss. Die Statuszeile am unteren Rand verrät jederzeit, welches der beiden Vims gerade zuhört: `NORMAL` für die Anwendung, `TEXT INSERT` oder `TEXT NORMAL` für das Feld.
+*yoga-vim* löst das mit dem Editor CodeMirror und dessen Vim-Modus und vor allem mit Aufmerksamkeit für die Ränder. `i` oder `Enter` auf einem Element springt in dessen Textfeld. Und was die Anwendung nicht versteht, geht gleich ins Feld: `A` hängt hinten an, `ciw` ersetzt ein Wort, `x` löscht einen Buchstaben, ohne dass man vorher hineinspringen müsste. Ein leeres Feld beginnt gleich im Einfügemodus, weil man dort ohnehin schreiben will. Escape im Normalmodus führt zurück zur Anwendung, und nur Escape. Wer im Text `j` drückt, bleibt im Text, auch in der letzten Zeile; ein Feld, das man aus Versehen verlässt, wäre schlimmer als eines, das man bewusst verlassen muss. Die Statuszeile am unteren Rand verrät jederzeit, welches der beiden Vims gerade zuhört: `NORMAL` für die Anwendung, `TEXT INSERT` oder `TEXT NORMAL` für das Feld.
 
 Ein kleiner Rat steckt noch darin. Wer seine Änderung erst beim Verlassen des Feldes einträgt und nicht bei jedem Tastendruck, macht später mit einem einzigen `u` die ganze Bearbeitung rückgängig statt eines einzelnen Buchstabens.
 
@@ -93,7 +93,7 @@ Ein kleiner Rat steckt noch darin. Wer seine Änderung erst beim Verlassen des F
 
 Wer Terminalprogramme baut, greift heute gern zu Bubble Tea, einem Baukasten aus Go, der Listen, Tabellen, Formulare, Fortschrittsbalken und Rückfragen mitbringt. Die Architektur dahinter, ein Zustand, eine Funktion, die ihn ändert, eine Ansicht, die ihn zeigt, hat das Web längst; React und `useTimeline` sind genau das, mit einem Gedächtnis für `u` obendrauf. Was fehlte, waren die Teile.
 
-Die kommen aus *shadcn*, der Komponentensammlung, die im Web gerade jeder benutzt, in ihrer PureScript-Fassung *yoga-shadcn*. Eine Tabelle, deren Zeilen man mit `j` und `k` abfährt und mit `dd` löscht. Reiter, zwischen denen `h` und `l` wechseln. Ein Formular, das einfach eine Liste von Feldern ist: `i` schreibt ins Textfeld, `Enter` klappt ein Auswahlfeld auf, in dem `j` und `k` blättern, und hakt ein Kästchen an. Ein Protokoll, durch das `Ctrl-d` und `Ctrl-u` seitenweise scrollen. Jede dieser Komponenten ist ein paar Zeilen lang, denn die Bibliothek lässt jedes beliebige Element zum Vim-Element werden, eine Tabellenzeile ebenso wie einen Reiterknopf.
+Die kommen aus *shadcn*, der Komponentensammlung, die im Web gerade jeder benutzt, in ihrer PureScript-Fassung *yoga-shadcn*. Eine Tabelle, deren Zeilen man mit `j` und `k` abfährt und mit `dd` löscht. Reiter, zwischen denen `h` und `l` wechseln. Ein Formular, das einfach eine Liste von Feldern ist: `i` schreibt ins Textfeld, das Vim gleich mitbringt, `Enter` klappt ein Auswahlfeld auf, in dem `j` und `k` blättern, und hakt ein Kästchen an. Ein Protokoll, durch das `Ctrl-d` und `Ctrl-u` seitenweise scrollen. Jede dieser Komponenten ist ein paar Zeilen lang, denn die Bibliothek lässt jedes beliebige Element zum Vim-Element werden, eine Tabellenzeile ebenso wie einen Reiterknopf.
 
 Zwei Dinge hat Bubble Tea, die ein Vim-Mensch erwartet, und beide stecken jetzt im Kern. `/` filtert die Liste, in der man steht, während man tippt, mit Groß- und Kleinschreibung wie in Vim: Wer klein schreibt, findet beides. `Enter` behält den Filter, Escape hebt ihn auf, und solange er gilt, sehen `j`, `k` und `dd` nur, was übrig ist. Und wer vor dem Löschen fragen will, stellt die Frage in die Statuszeile: »delete v2.3.1? y/n«. Der Fokus bleibt dabei, wo er ist, damit ein bestätigtes `dd` genau dort landet, wo ein unbestätigtes gelandet wäre.
 
@@ -128,7 +128,8 @@ Dann http://localhost:4173 öffnen und `?` drücken. Die shadcn-Seite liegt unte
 | `dd` `3dd` `d2j` `dG` | löschen |
 | `yy` `p` | kopieren, dahinter einfügen |
 | `cc` `i` | bearbeiten |
-| `Enter` | öffnen |
+| `Enter` | öffnen, drücken oder ins Textfeld |
+| `A` `ciw` `x` … | gehen ins Textfeld des Elements |
 | `u` `Ctrl-r` | rückgängig, wiederholen |
 | `.` | letzte Änderung noch einmal, dort, wo der Fokus jetzt ist |
 | `f` | Etiketten auf alles, Buchstaben tippen, hinspringen |
@@ -148,7 +149,7 @@ Dann http://localhost:4173 öffnen und `?` drücken. Die shadcn-Seite liegt unte
 | `vimList { id, dispatch } children` | Untereinander, `j` `k` `gg` `G` |
 | `vimRow { id } children` | Nebeneinander, `h` `l` |
 | `vimItem { id, menu } children` | etwas Fokussierbares, dessen `menu` unter `SPC m` erscheint |
-| `vimTextField { value, onChange, onBlur, multiline, autoFocus }` | ein Textfeld mit Vim darin |
+| `vimTextField { value, onChange, onBlur, multiline, autoFocus, placeholder }` | ein Textfeld mit Vim darin |
 | `vimListWith`, `vimRowWith`, `vimItemWith` | dasselbe, aber man zeichnet das Element selbst, etwa eine Tabellenzeile |
 | `vimConfirm { question, yes, no }` | eine Ja-Nein-Frage in der Statuszeile, solange es gezeichnet wird |
 | `ShadCN.Vim.Table`, `.Tabs`, `.Form` aus *yoga-shadcn* | Tabellen, Reiter, Textfeld, Auswahl, Kästchen und Schalter, mit Vim |

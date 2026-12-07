@@ -1,5 +1,5 @@
 import { EditorState, Prec } from "@codemirror/state";
-import { EditorView, keymap, drawSelection, panels } from "@codemirror/view";
+import { EditorView, keymap, drawSelection, panels, placeholder } from "@codemirror/view";
 import { history, defaultKeymap, historyKeymap } from "@codemirror/commands";
 import { vim, getCM, Vim } from "@replit/codemirror-vim";
 
@@ -72,3 +72,12 @@ export const hasFocusImpl = (view) => view.hasFocus;
 export const focusEditorImpl = (view) => view.focus();
 
 export const destroyEditorImpl = (view) => view.destroy();
+
+export const editorWithinImpl = (element) => {
+  const dom = element.querySelector(".cm-editor");
+  return dom ? EditorView.findFromDOM(dom) : null;
+};
+
+export const typeKeysImpl = (view, keys) => keys.forEach((key) => Vim.handleKey(getCM(view), key, "user"));
+
+export const placeholderImpl = (text) => placeholder(text);

@@ -22,6 +22,7 @@ import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, 
 import Yoga.React.DOM (text)
 import Data.Set as Set
 import Yoga.Vim.DOM (closestItem, firstEditableWithin, flushSync, focusElement, focusedItemId, isInsideCodeMirror, isInsidePopup, isPressable, isSingleLineInput, isTypingTarget, onDocumentKeydown, press, pressKey, scrollHalfPage, statusLineElement, textOf, visiblePosition)
+import Yoga.Vim.CodeMirror (editorWithin, focusEditor, typeKeys)
 import Yoga.Vim.Filter (Edit(..), Filter, edit, matches)
 import Yoga.Vim.Grammar (Command(..), Count(..), Key, Motion(..), Operator(..), Step(..), parse)
 import Yoga.Vim.Hints (Hint, HintStep(..), choose, labelsFor)
@@ -104,9 +105,12 @@ stepIn env mode pressed consume = case mode of
       when (changesDocument command) (env.rememberChange (ChangedBy command))
       run env command
     Wrong -> do
-      unless (Array.null pending) consume
-      when (not (Array.null pending) || String.length pressed == 1) (statusLineElement >>= traverse_ shake)
       env.setMode (Normal [])
+      handed <- handToText env (pending <> [ pressed ])
+      if handed then consume
+      else do
+        unless (Array.null pending) consume
+        when (not (Array.null pending) || String.length pressed == 1) (statusLineElement >>= traverse_ shake)
   Leader path current -> consume *> case lookup pressed current of
     Opens submenu -> env.setMode (Leader (path <> [ pressed ]) submenu)
     Runs action -> do
@@ -130,6 +134,18 @@ stepIn env mode pressed consume = case mode of
     "n" -> env.setMode (Normal []) *> no
     "Escape" -> env.setMode (Normal []) *> no
     _ -> pure unit
+
+-- | Keys the app has no use for are vim keys for the text in the focused item: `A`, `ciw` or `x` go into its field, which takes over from there.
+handToText :: Env -> Array Key -> Effect Boolean
+handToText env keys = do
+  current <- snapshot env.registry
+  focused <- focusedItemId
+  editor <- maybe (pure Nothing) editorWithin (focused >>= flip elementOf current)
+  case editor of
+    Just field | Array.all isCharacter keys -> focusEditor field *> typeKeys keys field $> true
+    _ -> pure false
+  where
+  isCharacter key = String.length key == 1
 
 -- | Hides the items of the list that don't match, and keeps focus on one that does.
 filterBy :: Env -> ContainerId -> String -> Effect Unit
@@ -167,7 +183,11 @@ run env = case _ of
   Activate -> withFocused \focused current -> case elementOf focused current of
     Just element -> do
       pressable <- isPressable element
-      if pressable then press element else dispatch focused current (inj (Proxy @"activate") focused)
+      editable <- firstEditableWithin element
+      case pressable, editable of
+        true, _ -> press element
+        false, Just field -> focusElement field
+        false, Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
     Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
   EnterInsert -> withFocused \focused current -> do
     editable <- maybe (pure Nothing) firstEditableWithin (elementOf focused current)

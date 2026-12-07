@@ -22,7 +22,7 @@ import Web.Event.Event (preventDefault)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent, altKey, ctrlKey, key, metaKey, toEvent)
 import Yoga.React.DOM (reactRef)
 import Yoga.React.DOM.HTML (div)
-import Yoga.Vim.CodeMirror (Editor, VimMode(..), VimStatus, bottomPanelsIn, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, replaceDocument, singleLineExtension, vimExtension, vimStatus)
+import Yoga.Vim.CodeMirror (Editor, VimMode(..), VimStatus, bottomPanelsIn, defaultKeymapExtension, destroyEditor, documentText, drawSelectionExtension, enterInsertMode, focusEditor, gridThemeExtension, hasFocus, historyExtension, keydownFirst, lineWrappingExtension, mountEditor, onDocChange, onFocusChange, onVimModeChange, placeholderExtension, replaceDocument, singleLineExtension, vimExtension, vimStatus)
 import Yoga.Vim.DOM (closestItem, commandLineElement, commandLineHasFocus, focusElement)
 import Yoga.Vim.Grammar (Key)
 import Yoga.Vim.Scope (Scope, scopeContext)
@@ -33,9 +33,10 @@ type TextFieldProps =
   , onBlur :: Effect Unit
   , multiline :: Boolean
   , autoFocus :: Boolean
+  , placeholder :: String
   }
 
--- | Put it inside a `vimItem`. `i` enters it, `Esc` in normal mode returns to the item, and `j`/`k` at its edges move on to the neighbouring items.
+-- | Put it inside a `vimItem`. `i` or `Enter` enter it, keys the app has no use for (`A`, `ciw`, `x`) go straight into its vim, `Esc` in normal mode returns to the item, and `j`/`k` at its edges move on to the neighbouring items.
 vimTextField :: TextFieldProps -> JSX
 vimTextField = unsafePerformEffect do
   component "VimTextField" \props -> React.do
@@ -83,6 +84,7 @@ mountWithin host scope latestProps props editorRef = do
     , defaultKeymapExtension
     , if props.multiline then lineWrappingExtension else singleLineExtension
     , gridThemeExtension
+    , placeholderExtension props.placeholder
     , onDocChange \text -> readRef latestProps >>= \latest -> latest.onChange text
     , onFocusChange \focused -> readRef editorRef >>= traverse_ (focusChanged focused)
     ]
@@ -101,7 +103,7 @@ mountWithin host scope latestProps props editorRef = do
     if focused then do
       text <- documentText editor
       status <- vimStatus editor
-      when (text == "" && status.mode /= VimInsert) (enterInsertMode editor)
+      when (text == "" && status.mode /= VimInsert && not status.pending) (enterInsertMode editor)
       reportModeOf editor
     else do
       prompting <- commandLineHasFocus

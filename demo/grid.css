@@ -1,14 +1,22 @@
 /* The grid theme: every box is measured in whole character cells.
    A cell is fixed once here, so other fonts and sizes can't change what a cell is.
-   JetBrains Mono's advance is 0.6em, so 15px text makes a 9px wide cell. */
+   JetBrains Mono's advance is 0.6em, so 15px text makes a 9px wide cell.
+   Colours in the spirit of Charm's terminal apps: soft dark ground, pink for focus, violet for labels, mint for good news. */
 :root {
-  --bg: #101214;
-  --fg: #d6d3c9;
-  --dim: #6b6f73;
-  --line: #2a2e33;
-  --accent: #e8b14a;
-  --focus-bg: #d6d3c9;
-  --focus-fg: #101214;
+  --bg: #1b1a21;
+  --surface: #24232c;
+  --raised: #2e2c38;
+  --fg: #e4e1ec;
+  --dim: #7d7a8c;
+  --line: #34323f;
+  --pink: #ff5f87;
+  --magenta: #ee6ff8;
+  --violet: #7d56f4;
+  --mint: #04b575;
+  --cream: #fffdf5;
+  --accent: var(--magenta);
+  --focus-tint: rgba(238, 111, 248, 0.13);
+  --radius: 6px;
   --font-size: 15px;
   --cell-w: 9px;
   --cell-h: 24px;
@@ -17,9 +25,11 @@
 
 * { box-sizing: border-box; }
 
+html { background: var(--bg); }
+
+/* No background of its own, so the focus block behind the items shows. */
 html, body {
   margin: 0;
-  background: var(--bg);
   color: var(--fg);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: var(--font-size);
@@ -39,12 +49,17 @@ html, body {
   background-size: var(--cell-w) var(--cell-h);
 }
 
-/* Double size: each character covers 2 × 2 cells. */
+/* The title is a label, like a TUI's title bar: cream on violet. */
 .title h1 {
-  font-size: calc(2 * var(--font-size));
-  line-height: calc(2 * var(--cell-h));
-  margin: 0;
+  display: inline-block;
+  font-size: var(--font-size);
+  line-height: var(--cell-h);
+  margin: 0 0 var(--cell-h);
+  padding: 0 var(--cell-w);
   font-weight: 700;
+  color: var(--cream);
+  background: var(--violet);
+  border-radius: var(--radius);
 }
 
 /* Another font inside the grid: it keeps the row height, so the rows stay put. */
@@ -68,13 +83,14 @@ html, body {
 .column-title {
   display: flex;
   justify-content: space-between;
+  margin-bottom: calc(var(--cell-h) / 2);
   padding: 0 var(--cell-w);
-  box-shadow: inset 0 -1px 0 var(--line);
   text-transform: lowercase;
-  color: var(--accent);
+  color: var(--pink);
+  font-weight: 700;
 }
 
-.column-title .count { color: var(--dim); }
+.column-title .count { color: var(--dim); font-weight: 400; }
 
 .vim-list {
   display: flex;
@@ -84,39 +100,30 @@ html, body {
 
 .vim-item {
   outline: none;
-  border-radius: 3px;
-  padding: 0 var(--cell-w);
-  border-left: var(--cell-w) solid transparent;
+  border-radius: var(--radius);
+  padding: calc(var(--cell-h) / 4) var(--cell-w);
 }
 
-/* The highlight is one block flying between items. It inverts whatever is under it, so text and block can never disagree. */
+/* The highlight is one tinted block flying between items, behind them, so text keeps its colour. */
 .vim-focus-trail {
-  background: var(--fg);
-  mix-blend-mode: difference;
-  z-index: 2;
+  background: var(--focus-tint);
+  z-index: -1;
 }
 
-/* Pictures stay above the block, so they never invert. */
-.card-picture {
-  position: relative;
-  z-index: 3;
-}
+.vim-item:focus { color: var(--magenta); }
 
-.vim-item:focus-within:not(:focus) {
-  border-left-color: var(--accent);
-}
+.card { padding: 0; }
 
-.card {
-  padding: 0;
-  box-shadow: inset 0 -1px 0 var(--line);
-}
+.card-title { font-weight: 700; }
+.vim-item:not(:focus) .card-title { font-weight: 400; }
 
 .card-picture {
   display: block;
   width: 100%;
   height: calc(6 * var(--cell-h));
   object-fit: cover;
-  filter: grayscale(0.3);
+  border-radius: var(--radius);
+  margin-top: calc(var(--cell-h) / 4);
 }
 
 .card-quote {
@@ -125,21 +132,19 @@ html, body {
   font-style: italic;
   font-size: 1.1em;
   line-height: var(--cell-h);
-}
-
-.card-notes {
-  padding-left: var(--cell-w);
-  box-shadow: inset 1px 0 0 var(--line);
   color: var(--dim);
 }
 
-.vim-item:focus .card-notes { color: inherit; }
+.card-notes { color: var(--dim); }
 
-.vim-text-field .cm-editor { line-height: var(--cell-h); }
-/* Quiet frame, so the accent stays the cursor's. */
-.vim-text-field .cm-editor.cm-focused { outline: 1px solid var(--dim); outline-offset: -1px; }
+.vim-item:focus .card-quote, .vim-item:focus .card-notes { color: #ad58b4; }
 
-/* Status line, like vim's. One row tall. */
+.vim-text-field .cm-editor { line-height: var(--cell-h); border-radius: var(--radius); }
+/* A quiet frame all the way round, so the accent stays the cursor's. */
+.vim-text-field .cm-editor.cm-focused { outline: 1px solid var(--violet); outline-offset: 0; }
+.vim-item:focus-within:not(:focus) { color: var(--fg); }
+
+/* Status line, like vim's, one row tall, in pill-shaped segments. */
 .vim-status {
   position: fixed;
   left: 0;
@@ -148,47 +153,49 @@ html, body {
   height: var(--cell-h);
   display: flex;
   gap: calc(2 * var(--cell-w));
-  background: #1b1e22;
-  box-shadow: 0 -1px 0 var(--line);
-  padding: 0 var(--cell-w);
+  background: var(--surface);
+  color: var(--dim);
 }
 
-.vim-status-mode { background: var(--accent); color: var(--bg); padding: 0 var(--cell-w); font-weight: 700; }
-.vim-status-keys { color: var(--accent); min-width: calc(8 * var(--cell-w)); }
-.vim-status-help { margin-left: auto; color: var(--dim); }
-.vim-status-filter { color: var(--dim); }
+.vim-status-mode { background: var(--pink); color: var(--cream); padding: 0 calc(2 * var(--cell-w)); font-weight: 700; }
+.vim-status-keys { color: var(--magenta); min-width: calc(8 * var(--cell-w)); }
+.vim-status-help { margin-left: auto; padding: 0 calc(2 * var(--cell-w)); background: var(--violet); color: var(--cream); }
+.vim-status-filter { color: var(--mint); }
 
 /* vim's `:` and `/` prompt from text fields, one row in the status line. */
 .vim-status-command:empty { display: none; }
-.vim-status-command { flex: 1; color: var(--fg); }
+.vim-status-command { color: var(--fg); }
 .vim-status-command .cm-panels { background: none; border: none; color: inherit; position: static !important; }
 .vim-status-command .cm-vim-panel { padding: 0; min-height: 0; font-family: inherit; }
 .vim-status-command .cm-vim-panel input { color: inherit; background: none; border: none; outline: none; font: inherit; padding: 0; }
 
 .vim-which-key {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: var(--cell-h);
+  left: calc(2 * var(--cell-w));
+  right: calc(2 * var(--cell-w));
+  bottom: calc(var(--cell-h) + var(--cell-h) / 2);
   display: grid;
   grid-template-columns: repeat(auto-fill, calc(28 * var(--cell-w)));
   padding: var(--cell-h) calc(2 * var(--cell-w));
-  background: #16191c;
-  box-shadow: 0 -1px 0 var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
-.vim-entry { display: flex; gap: var(--cell-w); }
-.vim-entry-group { color: var(--accent); }
-.vim-key { color: var(--accent); min-width: calc(4 * var(--cell-w)); font-weight: 700; }
-.vim-entry-group .vim-key { color: var(--fg); }
+.vim-entry { display: flex; gap: var(--cell-w); color: var(--dim); }
+.vim-entry-group { color: var(--violet); }
+.vim-key { color: var(--fg); min-width: calc(4 * var(--cell-w)); font-weight: 700; }
+.vim-entry-group .vim-key { color: var(--magenta); }
 
 .vim-hint {
   position: fixed;
   z-index: 10;
   min-width: calc(2 * var(--cell-w));
   height: var(--cell-h);
-  background: var(--accent);
-  color: var(--bg);
+  padding: 0 calc(var(--cell-w) / 2);
+  background: var(--pink);
+  color: var(--cream);
+  border-radius: var(--radius);
   font-weight: 700;
   text-align: center;
   text-transform: uppercase;
@@ -201,13 +208,22 @@ html, body {
   grid-template-columns: repeat(3, 1fr);
   gap: calc(4 * var(--cell-w));
   padding: var(--cell-h) calc(3 * var(--cell-w));
-  background: #16191c;
-  box-shadow: 0 0 0 1px var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   overflow: auto;
   z-index: 20;
 }
 
-.vim-help-heading { color: var(--accent); box-shadow: inset 0 -1px 0 var(--line); margin-bottom: var(--cell-h); }
+.vim-help-heading {
+  display: inline-block;
+  margin-bottom: var(--cell-h);
+  padding: 0 var(--cell-w);
+  color: var(--cream);
+  background: var(--violet);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
 .vim-help-section .vim-key { min-width: calc(12 * var(--cell-w)); }
 .vim-menu-nested { padding-left: calc(2 * var(--cell-w)); }
 .vim-menu-tree .vim-key { min-width: calc(3 * var(--cell-w)); }

@@ -123,9 +123,9 @@ settingsForm = unsafePerformEffect do
 
 statusBadge :: Status -> JSX
 statusBadge = case _ of
-  Shipped -> badgeSecondary {} "shipped"
-  Building -> badgeOutline {} [ spinner { className: "size-3" }, text "building" ]
-  Failed -> badgeDestructive {} "failed"
+  Shipped -> badgeSecondary { className: "status status-shipped" } "shipped"
+  Building -> badgeOutline { className: "status status-building" } [ spinner { className: "size-3" }, text "building" ]
+  Failed -> badgeDestructive { className: "status status-failed" } "failed"
 
 buildSteps :: JSX
 buildSteps = vimList { id: ContainerId "steps", dispatch: ignoreActions } ((steps <#> stepRow) <> [ buildLog ])

@@ -35,30 +35,35 @@
 
 /* Every row is one cell tall. */
 .vim-shadcn table { border-collapse: collapse; }
-.vim-shadcn th, .vim-shadcn td { height: calc(1.5 * var(--cell-h)); padding-block: 0; padding-inline: var(--cell-w); }
+.vim-shadcn th, .vim-shadcn td { height: var(--cell-h); padding-block: 0; padding-inline: var(--cell-w); }
 .vim-shadcn th { color: var(--violet); text-align: left; font-weight: 700; }
-.vim-shadcn tr { border-color: var(--line); }
+.vim-shadcn tr { border: none; }
 .vim-shadcn tbody tr:focus { color: var(--magenta); }
-.vim-shadcn [role="tablist"] { height: auto; padding: 0; margin-bottom: var(--cell-h); background: none; gap: var(--cell-w); }
-.vim-shadcn [role="tab"] { height: var(--cell-h); padding: 0 calc(2 * var(--cell-w)); border: 1px solid var(--line); border-radius: var(--radius); color: var(--dim); background: none; font: inherit; }
+.vim-shadcn [role="tablist"] { height: auto; padding: 0; margin-bottom: var(--cell-h); background: none; gap: calc(2 * var(--cell-w)); }
+.vim-shadcn [role="tab"] { height: var(--cell-h); padding: 0; border: none; border-radius: 0; color: var(--dim); background: none; font: inherit; }
 .vim-shadcn [role="tab"]:focus { color: var(--magenta); }
-.vim-shadcn [role="tab"][data-state="active"] { color: var(--cream); background: var(--violet); border-color: var(--violet); box-shadow: none; }
+.vim-shadcn [role="tab"][data-state="active"] { color: var(--cream); background: var(--violet); box-shadow: none; }
 .vim-shadcn .build-step { display: grid; grid-template-columns: calc(12 * var(--cell-w)) calc(24 * var(--cell-w)); align-items: center; }
 .vim-shadcn [role="tabpanel"] { max-width: calc(80 * var(--cell-w)); }
 .vim-shadcn .form-field { display: grid; grid-template-columns: calc(20 * var(--cell-w)) calc(30 * var(--cell-w)); align-items: center; min-height: calc(2 * var(--cell-h)); }
 .vim-shadcn .form-label { color: var(--dim); }
-.vim-shadcn .vim-input { height: var(--cell-h); padding: 0; border-color: var(--line); }
-.vim-shadcn .vim-input .cm-editor { height: calc(var(--cell-h) - 2px); }
-.vim-shadcn .vim-input .cm-content { padding: 0 var(--cell-w); }
-.vim-shadcn [role="combobox"] { height: var(--cell-h); font: inherit; color: var(--fg); padding: 0 var(--cell-w); min-width: calc(16 * var(--cell-w)); border-color: var(--line); }
-.vim-shadcn [role="combobox"]:focus, .vim-shadcn [data-vim-item]:focus-within .vim-input { border-color: var(--magenta); }
+.vim-shadcn .vim-input { height: var(--cell-h); padding: 0; border: none; border-radius: 0; background: var(--surface); box-shadow: none; }
+.vim-shadcn .vim-input .cm-editor { height: var(--cell-h); border-radius: 0; }
+.vim-shadcn .vim-input .cm-content { padding: 0; }
+.vim-shadcn [role="combobox"] { height: var(--cell-h); font: inherit; color: var(--fg); padding: 0; min-width: calc(16 * var(--cell-w)); border: none; border-radius: 0; background: var(--surface); box-shadow: none; }
+.vim-shadcn [role="combobox"]:focus, .vim-shadcn [data-vim-item]:focus .vim-input { color: var(--magenta); }
 .vim-shadcn [role="checkbox"], .vim-shadcn [role="switch"] { padding: 0; }
 .vim-shadcn [role="checkbox"][data-state="checked"] { background: var(--mint); border-color: var(--mint); color: var(--bg); }
 .vim-shadcn [role="switch"][data-state="checked"] { background: var(--mint); }
-.vim-shadcn [role="checkbox"]:focus, .vim-shadcn [role="switch"]:focus { outline: 1px solid var(--magenta); outline-offset: 2px; }
+.vim-shadcn [role="checkbox"]:focus, .vim-shadcn [role="switch"]:focus { outline: 1px solid var(--magenta); outline-offset: 0; }
 [role="listbox"] { font-family: "JetBrains Mono", ui-monospace, monospace; border-radius: var(--radius); }
 [role="option"][data-highlighted] { background: var(--focus-tint); color: var(--magenta); }
 /* A closing popup hands focus back at once, so the next key lands on the field again. */
 [role="listbox"][data-state="closed"] { animation: none !important; }
-.vim-shadcn .build-log { height: calc(8 * var(--cell-h)); width: calc(60 * var(--cell-w)); color: var(--dim); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 var(--cell-w); margin-top: calc(var(--cell-h) / 4); }
+.vim-shadcn .build-log { height: calc(8 * var(--cell-h)); width: calc(60 * var(--cell-w)); color: var(--dim); background: var(--surface); padding: 0 var(--cell-w); }
 [data-sonner-toast] { font-family: "JetBrains Mono", ui-monospace, monospace !important; border-radius: var(--radius) !important; background: var(--surface) !important; border-color: var(--violet) !important; color: var(--fg) !important; }
+/* Badges are coloured text, as in a terminal: no padding, no rounding, no box. */
+.vim-shadcn .status { padding: 0; border: none; border-radius: 0; background: none; font-weight: 400; }
+.vim-shadcn .status-shipped { color: var(--mint); }
+.vim-shadcn .status-building { color: var(--violet); }
+.vim-shadcn .status-failed { color: var(--pink); }

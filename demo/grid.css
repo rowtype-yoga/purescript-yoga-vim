@@ -123,8 +123,8 @@ html, body {
 .vim-item:focus .card-quote, .vim-item:focus .card-notes { color: #ad58b4; }
 
 .vim-text-field .cm-editor { line-height: var(--cell-h); }
-/* A quiet frame all the way round, so the accent stays the cursor's. */
-.vim-text-field .cm-editor.cm-focused { outline: 1px solid var(--violet); outline-offset: 0; }
+/* No frame while typing: the cursor and a tint say where the keys go. */
+.vim-text-field .cm-editor.cm-focused { background: var(--surface); }
 .vim-item:focus-within:not(:focus) { color: var(--fg); }
 
 /* Status line, like vim's, one row tall, in pill-shaped segments. */

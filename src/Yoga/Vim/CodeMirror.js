@@ -19,7 +19,7 @@ export const singleLineExtension = EditorState.transactionFilter.of((tr) => (tr.
 
 export const gridThemeExtension = EditorView.theme({
   "&": { backgroundColor: "transparent", color: "inherit", fontSize: "inherit" },
-  "&.cm-focused": { outline: "1px solid var(--accent, currentColor)" },
+  "&.cm-focused": { outline: "none" },
   ".cm-content": { fontFamily: "inherit", padding: "0", caretColor: "currentColor" },
   ".cm-line": { padding: "0" },
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "inherit" },

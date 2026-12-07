@@ -52,10 +52,14 @@
 .vim-shadcn .vim-input .cm-content { padding: 0; }
 .vim-shadcn [role="combobox"] { height: var(--cell-h); font: inherit; color: var(--fg); padding: 0; min-width: calc(16 * var(--cell-w)); border: none; border-radius: 0; background: var(--surface); box-shadow: none; }
 .vim-shadcn [role="combobox"]:focus, .vim-shadcn [data-vim-item]:focus .vim-input { color: var(--magenta); }
-.vim-shadcn [role="checkbox"], .vim-shadcn [role="switch"] { padding: 0; }
-.vim-shadcn [role="checkbox"][data-state="checked"] { background: var(--mint); border-color: var(--mint); color: var(--bg); }
-.vim-shadcn [role="switch"][data-state="checked"] { background: var(--mint); }
-.vim-shadcn [role="checkbox"]:focus, .vim-shadcn [role="switch"]:focus { outline: 1px solid var(--magenta); outline-offset: 0; }
+/* Toggles are text, as in a terminal: [x] and [ ], ● on and ○ off. */
+.vim-shadcn [role="checkbox"], .vim-shadcn [role="switch"] { all: unset; height: var(--cell-h); color: var(--dim); white-space: pre; cursor: default; }
+.vim-shadcn [role="checkbox"] > *, .vim-shadcn [role="switch"] > * { display: none; }
+.vim-shadcn [role="checkbox"]::before { content: "[ ]"; }
+.vim-shadcn [role="checkbox"][data-state="checked"]::before { content: "[x]"; color: var(--mint); }
+.vim-shadcn [role="switch"]::before { content: "○ off"; }
+.vim-shadcn [role="switch"][data-state="checked"]::before { content: "● on"; color: var(--mint); }
+.vim-shadcn [role="checkbox"]:focus::before, .vim-shadcn [role="switch"]:focus::before { color: var(--magenta); }
 [role="listbox"] { font-family: "JetBrains Mono", ui-monospace, monospace; border-radius: var(--radius); }
 [role="option"][data-highlighted] { background: var(--focus-tint); color: var(--magenta); }
 /* A closing popup hands focus back at once, so the next key lands on the field again. */

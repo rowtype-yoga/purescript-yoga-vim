@@ -45,7 +45,7 @@
 .vim-shadcn [role="tab"][data-state="active"] { color: var(--cream); background: var(--violet); box-shadow: none; }
 .vim-shadcn .build-step { display: grid; grid-template-columns: calc(12 * var(--cell-w)) calc(24 * var(--cell-w)); align-items: center; }
 .vim-shadcn [role="tabpanel"] { max-width: calc(80 * var(--cell-w)); }
-.vim-shadcn .form-field { display: grid; grid-template-columns: calc(20 * var(--cell-w)) calc(30 * var(--cell-w)); align-items: center; min-height: calc(2 * var(--cell-h)); }
+.vim-shadcn .form-field { display: grid; grid-template-columns: calc(20 * var(--cell-w)) calc(30 * var(--cell-w)); align-items: start; min-height: var(--cell-h); margin-bottom: var(--cell-h); }
 .vim-shadcn .form-label { color: var(--dim); }
 .vim-shadcn .vim-input { height: var(--cell-h); padding: 0; border: none; border-radius: 0; background: var(--surface); box-shadow: none; }
 .vim-shadcn .vim-input .cm-editor { height: var(--cell-h); border-radius: 0; }
@@ -60,8 +60,14 @@
 .vim-shadcn [role="switch"]::before { content: "○ off"; }
 .vim-shadcn [role="switch"][data-state="checked"]::before { content: "● on"; color: var(--mint); }
 .vim-shadcn [role="checkbox"]:focus::before, .vim-shadcn [role="switch"]:focus::before { color: var(--magenta); }
-[role="listbox"] { font-family: "JetBrains Mono", ui-monospace, monospace; border-radius: var(--radius); }
-[role="option"][data-highlighted] { background: var(--focus-tint); color: var(--magenta); }
+/* The open select is a list drawn over the field, as in a terminal: square, flat, one cell per option, a cursor on the highlighted one. */
+[role="listbox"] { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--font-size); line-height: var(--cell-h); border: none; border-radius: 0; box-shadow: none; background: var(--raised); animation: none !important; }
+[role="listbox"] > div { padding: 0 !important; }
+[role="option"] { height: var(--cell-h); gap: 0; padding: 0 var(--cell-w) 0 0; border-radius: 0; font-size: var(--font-size); line-height: var(--cell-h); color: var(--dim); }
+[role="option"]::before { content: "  "; white-space: pre; }
+[role="option"][data-state="checked"] { color: var(--fg); }
+[role="option"][data-highlighted] { background: none; color: var(--magenta); }
+[role="option"][data-highlighted]::before { content: "> "; }
 /* A closing popup hands focus back at once, so the next key lands on the field again. */
 [role="listbox"][data-state="closed"] { animation: none !important; }
 .vim-shadcn .build-log { height: calc(8 * var(--cell-h)); width: calc(60 * var(--cell-w)); color: var(--dim); background: var(--surface); padding: 0 var(--cell-w); }

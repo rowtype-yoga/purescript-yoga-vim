@@ -34,8 +34,9 @@
 }
 
 /* Every row is one cell tall. */
-.vim-shadcn table { border-collapse: collapse; }
-.vim-shadcn th, .vim-shadcn td { height: var(--cell-h); padding-block: 0; padding-inline: var(--cell-w); }
+.vim-shadcn table { border-collapse: collapse; width: auto; }
+/* Columns are as wide as their text plus two empty cells, so every column starts on the grid. */
+.vim-shadcn th, .vim-shadcn td { height: var(--cell-h); padding: 0 calc(2 * var(--cell-w)) 0 0; white-space: nowrap; width: auto; }
 .vim-shadcn th { color: var(--violet); text-align: left; font-weight: 700; }
 .vim-shadcn tr { border: none; }
 .vim-shadcn tbody tr:focus { color: var(--magenta); }
@@ -71,9 +72,9 @@
 /* A closing popup hands focus back at once, so the next key lands on the field again. */
 [role="listbox"][data-state="closed"] { animation: none !important; }
 .vim-shadcn .build-log { height: calc(8 * var(--cell-h)); width: calc(60 * var(--cell-w)); color: var(--dim); background: var(--surface); padding: 0 var(--cell-w); }
-[data-sonner-toast] { font-family: "JetBrains Mono", ui-monospace, monospace !important; border-radius: var(--radius) !important; background: var(--surface) !important; border-color: var(--violet) !important; color: var(--fg) !important; }
+[data-sonner-toast] { font-family: "JetBrains Mono", ui-monospace, monospace !important; border-radius: var(--radius) !important; background: var(--surface) !important; border: none !important; outline: 1px solid var(--violet) !important; color: var(--fg) !important; }
 /* Badges are coloured text, as in a terminal: no padding, no rounding, no box. */
-.vim-shadcn .status { padding: 0; border: none; border-radius: 0; background: none; font-weight: 400; }
+.vim-shadcn .status { display: inline; gap: 0; padding: 0; border: none; border-radius: 0; background: none; font-weight: 400; }
 .vim-shadcn .status-shipped { color: var(--mint); }
 .vim-shadcn .status-building { color: var(--violet); }
 .vim-shadcn .status-failed { color: var(--pink); }
@@ -82,3 +83,4 @@
 .text-progress-filled { color: var(--violet); }
 .text-progress-empty { color: var(--line); }
 .text-spinner { color: var(--violet); }
+.vim-shadcn .build-log-title { margin-top: var(--cell-h); }

@@ -131,7 +131,7 @@ buildSteps = vimList { id: ContainerId "steps", dispatch: ignoreActions } ((step
   where
   -- A pager: focus it, then Ctrl-d and Ctrl-u page through the log.
   buildLog = vimItem { id: ItemId "log", menu: mempty }
-    [ span { className: "form-label" } (text "log  C-d C-u to page")
+    [ div { className: "form-label build-log-title" } (text "log  C-d C-u to page")
     , scrollArea { className: "build-log" } (logLines <#> \line -> div {} (text line))
     ]
   logLines = Array.range 1 120 <#> \n -> "[" <> show n <> "] " <> logLine n

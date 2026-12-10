@@ -127,7 +127,7 @@ html, body {
 .vim-text-field .cm-editor.cm-focused { background: var(--surface); }
 .vim-item:focus-within:not(:focus) { color: var(--fg); }
 
-/* Status line, like vim's, one row tall, in pill-shaped segments. */
+/* Status line, like vim's, one row tall, in coloured segments. */
 .vim-status {
   position: fixed;
   left: 0;
@@ -206,3 +206,6 @@ html, body {
 .vim-help-section .vim-key { min-width: calc(12 * var(--cell-w)); }
 .vim-menu-nested { padding-left: calc(2 * var(--cell-w)); }
 .vim-menu-tree .vim-key { min-width: calc(3 * var(--cell-w)); }
+
+/* The block cursor fills its whole cell, as in a terminal. CodeMirror sizes it to the glyph, two pixels short at the top and the bottom. */
+.vim-text-field .cm-fat-cursor { margin-top: calc((20px - var(--cell-h)) / 2); height: var(--cell-h) !important; line-height: var(--cell-h) !important; }

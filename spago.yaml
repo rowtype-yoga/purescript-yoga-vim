@@ -25,7 +25,13 @@ package:
     - web-events: ">=4.0.1 <5.0.0"
     - web-html: ">=4.1.2 <5.0.0"
     - web-uievents: ">=5.0.1 <6.0.0"
-    - yoga-react-dom: "*"
+    - yoga-react-dom: ">=3.0.0 <4.0.0"
+  publish:
+    version: 0.1.0
+    license: WTFPL
+    location:
+      githubOwner: rowtype-yoga
+      githubRepo: purescript-yoga-vim
   test:
     main: Test.Main
     dependencies:
@@ -35,5 +41,3 @@ workspace:
   extraPackages:
     yoga-shadcn:
       path: ../purescript-yoga-shadcn
-    yoga-react-dom:
-      path: ../purescript-yoga-react-dom

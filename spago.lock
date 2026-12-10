@@ -78,7 +78,7 @@
               "web-uievents": ">=5.0.1 <6.0.0"
             },
             {
-              "yoga-react-dom": "*"
+              "yoga-react-dom": ">=3.0.0 <4.0.0"
             }
           ]
         },
@@ -143,9 +143,6 @@
       }
     },
     "extra_packages": {
-      "yoga-react-dom": {
-        "path": "../purescript-yoga-react-dom"
-      },
       "yoga-shadcn": {
         "path": "../purescript-yoga-shadcn"
       }
@@ -1469,8 +1466,9 @@
       ]
     },
     "yoga-react-dom": {
-      "type": "local",
-      "path": "../purescript-yoga-react-dom",
+      "type": "registry",
+      "version": "3.0.0",
+      "integrity": "sha256-CASf5m1fju5c/S+W/UHGtW62CIzAOqhqEQnI7XUk394=",
       "dependencies": [
         "datetime",
         "effect",
@@ -1480,7 +1478,6 @@
         "prelude",
         "react-basic",
         "react-basic-hooks",
-        "record",
         "type-equality",
         "typelevel-prelude",
         "unsafe-coerce",

@@ -163,7 +163,7 @@ initialJournal =
   { columns:
       [ { id: ContainerId "left"
         , entries:
-            [ photo "lisbon" 57 "Day 1 · Lisbon" "Alfama at six" 4 "Cobbles polished by the trams, which start before the bakeries do."
+            [ photo "lisbon" 162 "Day 1 · Near Lisbon" "Cabo da Roca" 4 "Where the continent ends, the trip starts."
             , saying "lagom" "Go slowly enough that the next town is still a surprise." "Note on the first ticket"
             , photo "biarritz" 13 "Day 3 · 1,021 km" "Biarritz" 3 "Pines down to the beach, and surfers in October."
             , figure "11" "days on the road"
@@ -173,14 +173,14 @@ initialJournal =
         , entries:
             [ figure "4,312" "kilometres, most of them north"
             , photo "bruges" 164 "Day 5 · 2,140 km" "Bruges" 5 "Canals so still the houses are printed twice."
-            , photo "hamburg" 74 "Day 6 · Hamburg" "Across the Elbe" 3 ""
+            , photo "baltic" 16 "Day 6 · 2,610 km" "The Baltic, finally" 3 ""
             ]
         }
       , { id: ContainerId "right"
         , entries:
             [ photo "aarhus" 188 "Day 8 · 3,180 km" "Aarhus" 4 "Snow on the roofs before the first coffee."
             , saying "fjord" "Every fjord looks like the last one until you are in it." "Ferry from Bodø"
-            , photo "lofoten" 29 "Day 11 · 4,312 km" "Reine, Lofoten" 4 "Snow on the peaks, black water, and a light that never quite leaves."
+            , photo "lofoten" 166 "Day 11 · 4,312 km" "Reine, Lofoten" 4 "Grey sky, black water, and a light that never quite leaves."
             ]
         }
       ]

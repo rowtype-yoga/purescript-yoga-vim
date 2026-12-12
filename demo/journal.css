@@ -1,5 +1,10 @@
-/* Northbound: the same keys with no grid at all. Proportional type, photos of every height, round corners,
+/* Northbound: the same keys with no grid at all. Proportional type in Desinex, photos of every height, round corners,
    and a focus block that takes the shape of whatever it lands on. */
+/* Desinex, the modernised Splentinex: Display for the big lines, Regular for reading. */
+@font-face { font-family: "Desinex Display"; src: url("./fonts/DesinexDisplay-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Desinex"; src: url("./fonts/Desinex-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Desinex"; src: url("./fonts/Desinex-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
 :root {
   --paper: #f4efe6;
   --paper-deep: #ebe4d6;
@@ -7,9 +12,11 @@
   --muted: #776f64;
   --accent: #df5530;
   --accent-tint: rgba(223, 85, 48, 0.11);
+  --glow: linear-gradient(135deg, rgba(223, 85, 48, 0.24), rgba(242, 166, 90, 0.22) 45%, rgba(120, 146, 214, 0.22));
   --bg: var(--paper);
-  --serif: "Fraunces", Georgia, serif;
-  --sans: "Instrument Sans", system-ui, sans-serif;
+  --display: "Desinex Display", Georgia, serif;
+  --serif: "Desinex", Georgia, serif;
+  --caps: "Desinex", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
   color-scheme: light;
 }
@@ -21,6 +28,7 @@
   --muted: #8d877e;
   --accent: #ff7a50;
   --accent-tint: rgba(255, 122, 80, 0.14);
+  --glow: linear-gradient(135deg, rgba(255, 122, 80, 0.30), rgba(242, 166, 90, 0.22) 45%, rgba(120, 146, 214, 0.28));
   color-scheme: dark;
 }
 
@@ -35,7 +43,7 @@ body { background: #f4efe6; }
   padding: 72px clamp(20px, 5vw, 80px) 120px;
   background: var(--paper);
   color: var(--ink);
-  font: 400 16px/1.55 var(--sans);
+  font: 400 18px/1.5 var(--serif);
   transition: background 0.4s, color 0.4s;
 }
 
@@ -43,24 +51,22 @@ body { background: #f4efe6; }
 .masthead { max-width: 1240px; margin: 0 auto 64px; }
 
 .kicker {
-  font: 600 13px/1 var(--sans);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font: 400 18px/1 var(--caps);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.09em;
   color: var(--accent);
 }
 
 .masthead h1 {
   margin: 18px 0 20px;
-  font: 800 clamp(64px, 11vw, 168px)/0.88 var(--serif);
-  font-variation-settings: "opsz" 144;
-  letter-spacing: -0.045em;
+  font: 400 clamp(64px, 11vw, 168px)/0.88 var(--display);
+  letter-spacing: -0.025em;
 }
 
 .dek {
   max-width: 34ch;
   margin: 0;
   font: 400 clamp(19px, 1.9vw, 24px)/1.4 var(--serif);
-  font-variation-settings: "opsz" 24;
   color: var(--muted);
 }
 
@@ -68,30 +74,31 @@ body { background: #f4efe6; }
 .journal .vim-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(20px, 3vw, 48px);
+  gap: clamp(44px, 4vw, 64px);
   max-width: 1240px;
   margin: 0 auto;
   align-items: start;
 }
 
-.journal .vim-list { display: flex; flex-direction: column; gap: 28px; }
+.journal .vim-list { display: flex; flex-direction: column; gap: 48px; }
 
 .journal .vim-item {
   outline: none;
-  border-radius: 22px;
-  padding: 14px;
-  margin: -14px;
+  border-radius: 28px;
+  padding: 20px;
+  margin: -20px;
 }
 
 /* The block that flies between items, rounded like them. */
-.vim-focus-trail { background: var(--accent-tint); z-index: 0; }
+/* A window onto one warm gradient across the whole page: as the block flies, its colour drifts with it. */
+.vim-focus-trail { background: var(--glow); z-index: 0; }
 .journal .vim-row { position: relative; z-index: 1; }
 
 .entry img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--paper-deep);
   object-fit: cover;
   transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -101,16 +108,15 @@ body { background: #f4efe6; }
 
 .meta {
   margin-top: 14px;
-  font: 600 12px/1 var(--sans);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 400 16px/1 var(--caps);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
 .place {
   margin-top: 6px;
-  font: 600 30px/1.1 var(--serif);
-  font-variation-settings: "opsz" 72;
+  font: 400 32px/1.1 var(--display);
   letter-spacing: -0.02em;
   transition: color 0.2s;
 }
@@ -132,8 +138,7 @@ body { background: #f4efe6; }
 
 .words {
   margin: 0;
-  font: 400 clamp(26px, 2.6vw, 36px)/1.18 var(--serif);
-  font-variation-settings: "opsz" 96;
+  font: 400 clamp(26px, 2.6vw, 36px)/1.18 var(--display);
   letter-spacing: -0.015em;
   text-indent: -0.42em;
   transition: color 0.2s;
@@ -142,8 +147,7 @@ body { background: #f4efe6; }
 .figure { padding: 10px 4px; }
 
 .number {
-  font: 800 clamp(72px, 8vw, 120px)/0.9 var(--serif);
-  font-variation-settings: "opsz" 144;
+  font: 400 clamp(72px, 8vw, 120px)/0.9 var(--display);
   letter-spacing: -0.05em;
   font-feature-settings: "lnum", "tnum";
   transition: color 0.2s;
@@ -163,7 +167,7 @@ body { background: #f4efe6; }
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
-  font: 500 13px/1 var(--sans);
+  font: 400 16px/1 var(--serif);
   box-shadow: 0 10px 30px rgba(20, 16, 10, 0.18);
 }
 
@@ -172,8 +176,8 @@ body { background: #f4efe6; }
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.09em;
 }
 
 .vim-status-keys { font-family: var(--mono); color: var(--accent); }
@@ -199,7 +203,7 @@ body { background: #f4efe6; }
   background: var(--ink);
   color: var(--paper);
   box-shadow: 0 20px 50px rgba(20, 16, 10, 0.25);
-  font: 500 15px/1.6 var(--sans);
+  font: 400 17px/1.6 var(--serif);
 }
 
 .vim-entry { display: flex; gap: 12px; align-items: baseline; }
@@ -238,13 +242,13 @@ body { background: #f4efe6; }
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 30px 80px rgba(20, 16, 10, 0.3);
-  font: 400 15px/1.7 var(--sans);
+  font: 400 17px/1.7 var(--serif);
 }
 
 .vim-help-heading {
   display: block;
   margin-bottom: 14px;
-  font: 600 26px/1.1 var(--serif);
+  font: 400 28px/1.1 var(--display);
   letter-spacing: -0.01em;
 }
 .vim-help-section .vim-key { min-width: 96px; display: inline-block; }
@@ -255,3 +259,6 @@ body { background: #f4efe6; }
   .journal .vim-row { grid-template-columns: 1fr; }
   .vim-help { grid-template-columns: 1fr; }
 }
+
+/* Moving focus scrolls smoothly, unless the system asks for less motion. */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

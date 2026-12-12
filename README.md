@@ -4,6 +4,8 @@ SOFTWARE
 
 Seit fast fünfzig Jahren tippen Programmierer `j`, wenn sie nach unten wollen. Eine kleine Bibliothek namens *yoga-vim* will diese Gewohnheit endlich dorthin bringen, wo heute alles stattfindet: in den Browser.
 
+![yoga-vim im Browser: mit j und k durchs Board, Sprungetiketten mit f, das SPC-Menü, dd und u, ciw direkt ins Textfeld](docs/demo.gif)
+
 ---
 
 Im Jahr 1976 saß ein Doktorand in Berkeley namens Bill Joy vor einem Terminal vom Typ ADM-3A und schrieb einen Texteditor. Das Gerät hatte keine Pfeiltasten. Dafür standen kleine Pfeile auf den Tasten H, J, K und L, und die Escape-Taste lag dort, wo heute der Tabulator liegt. Joy nannte sein Programm *vi*. Das Terminal ist längst verschwunden, die Tastatur hat sich verändert, Berkeley hat andere Sorgen. Geblieben ist eine Handbewegung: Wer heute in einem Rechenzentrum, einem Start-up oder einer Universität Code schreibt, drückt sehr wahrscheinlich `j`, um eine Zeile tiefer zu kommen. Er denkt dabei nicht mehr nach. Das ist der Punkt.

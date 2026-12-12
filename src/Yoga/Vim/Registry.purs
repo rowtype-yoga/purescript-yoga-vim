@@ -24,7 +24,7 @@ import Data.Array as Array
 import Data.Filterable (filterMap)
 import Data.Map (Map)
 import Data.Map as Map
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.Traversable (traverse)
 import Data.Tuple.Nested ((/\))
 import Data.Variant (Variant)
@@ -55,7 +55,8 @@ data Node
   = ItemNode { id :: ItemId, menu :: Effect Menu }
   | ContainerNode { id :: ContainerId, layout :: Layout, dispatch :: Effect (Maybe Dispatch) }
 
-type Entry = { parent :: Maybe ContainerId, element :: Element, node :: Node }
+-- | `owner` is the item a list is drawn inside of, for lists that are the parts of one item.
+type Entry = { parent :: Maybe ContainerId, owner :: Maybe ItemId, element :: Element, node :: Node }
 
 newtype Registry = Registry (Ref (Map Key Entry))
 
@@ -144,7 +145,8 @@ treeOf :: Array { entry :: Entry, selected :: Boolean } -> Tree
 treeOf ordered = Container { id: ContainerId "vim-root", layout: Vertical } (childrenOf Nothing)
   where
   childrenByParent = Map.fromFoldableWith (flip (<>)) (ordered <#> \placed -> placed.entry.parent /\ [ placed ])
-  childrenOf parent = fromMaybe [] (Map.lookup parent childrenByParent) <#> toTree
+  childrenOf parent = Array.filter (_.entry.owner >>> isNothing) (fromMaybe [] (Map.lookup parent childrenByParent)) <#> toTree
+  innerOf item = Array.filter (\placed -> placed.entry.owner == Just item) ordered <#> toTree
   toTree { entry, selected } = case entry.node of
-    ItemNode { id } -> Item { id, selected }
+    ItemNode { id } -> Item { id, selected, inner: innerOf id }
     ContainerNode { id, layout } -> Container { id, layout } (childrenOf (Just id))

@@ -7,10 +7,35 @@ import Data.Maybe (Maybe(..))
 import Test.Spec (Spec, describe, it)
 import Test.Spec.Assertions (shouldEqual)
 import Yoga.Vim.Grammar (Count(..), Motion(..), Target(..))
-import Yoga.Vim.Tree (ContainerId(..), ItemId(..), Layout(..), Tree(..), covered, itemNear, items, navigate, placeOf)
+import Yoga.Vim.Tree (ContainerId(..), ItemId(..), Layout(..), Tree(..), allItems, covered, firstInside, itemNear, items, navigate, ownerOf, placeOf)
 
 spec :: Spec Unit
 spec = describe "Yoga.Vim.Tree" do
+  describe "levels" do
+    it "j on the outer level moves from card to card, past their parts" do
+      navigate once Down (card "pitch") cardsWithParts `shouldEqual` Just (card "notes")
+      navigate (Count 2) Down (card "pitch") cardsWithParts `shouldEqual` Just (card "plain")
+    it "gg, G and l count cards, not parts" do
+      navigate once Last (card "pitch") cardsWithParts `shouldEqual` Just (card "plain")
+      navigate once Right (card "notes") cardsWithParts `shouldEqual` Just (card "done-2")
+    it "i lands on the first part, and items without parts have no inside" do
+      firstInside (card "pitch") cardsWithParts `shouldEqual` Just (card "pitch/title")
+      firstInside (card "plain") cardsWithParts `shouldEqual` Nothing
+    it "j inside a card walks its parts and stops at the last" do
+      navigate once Down (card "pitch/title") cardsWithParts `shouldEqual` Just (card "pitch/quote")
+      navigate once Down (card "pitch/quote") cardsWithParts `shouldEqual` Nothing
+      navigate once Last (card "notes/title") cardsWithParts `shouldEqual` Just (card "notes/notes")
+    it "l inside a card stays inside" do
+      navigate once Right (card "pitch/title") cardsWithParts `shouldEqual` Nothing
+    it "operators cover one level: cards outside, parts inside" do
+      covered (Lines (Count 2)) (card "pitch") cardsWithParts `shouldEqual` [ card "pitch", card "notes" ]
+      covered (Lines (Count 2)) (card "pitch/title") cardsWithParts `shouldEqual` [ card "pitch/title", card "pitch/quote" ]
+    it "Escape goes back to the card a part belongs to" do
+      ownerOf (card "notes/notes") cardsWithParts `shouldEqual` Just (card "notes")
+      ownerOf (card "notes") cardsWithParts `shouldEqual` Nothing
+    it "jump hints reach every level" do
+      allItems cardsWithParts `shouldEqual` (card <$> [ "pitch", "pitch/title", "pitch/quote", "notes", "notes/title", "notes/notes", "plain", "done-1", "done-1/title", "done-2" ])
+      items cardsWithParts `shouldEqual` (card <$> [ "pitch", "notes", "plain", "done-1", "done-2" ])
   describe "navigate" do
     it "j and k move within a column" do
       navigate once Down (card "todo-1") board `shouldEqual` Just (card "todo-2")
@@ -87,5 +112,10 @@ spec = describe "Yoga.Vim.Tree" do
   row id = Container { id: ContainerId id, layout: Horizontal }
   column id size = Container { id: ContainerId id, layout: Vertical } (cardsOf id size)
   cardsOf id size = if size == 0 then [] else Array.range 1 size <#> \n -> plain (id <> "-" <> show n)
-  plain id = Item { id: ItemId id, selected: false }
-  selected id = Item { id: ItemId id, selected: true }
+  plain id = Item { id: ItemId id, selected: false, inner: [] }
+  selected id = Item { id: ItemId id, selected: true, inner: [] }
+  withParts id parts = Item { id: ItemId id, selected: false, inner: [ Container { id: ContainerId (id <> "-parts"), layout: Vertical } (parts <#> \name -> plain (id <> "/" <> name)) ] }
+  cardsWithParts = row "board"
+    [ Container { id: ContainerId "todo", layout: Vertical } [ withParts "pitch" [ "title", "quote" ], withParts "notes" [ "title", "notes" ], plain "plain" ]
+    , Container { id: ContainerId "done", layout: Vertical } [ withParts "done-1" [ "title" ], plain "done-2" ]
+    ]

@@ -99,12 +99,12 @@ help leader = div { className: "vim-help" }
     , "yy" /\ "yank"
     , "p" /\ "paste after"
     , "P" /\ "paste before"
-    , "cc i" /\ "edit"
-    , "Enter" /\ "open, press, edit"
+    , "cc" /\ "edit"
+    , "i Enter" /\ "go inside: parts, then text"
     , "A ciw x" /\ "straight into the text"
     , "." /\ "repeat last change"
     , "u C-r" /\ "undo, redo"
-    , "Esc" /\ "back to normal"
+    , "Esc" /\ "one level back out"
     ]
 
 menuTree :: Menu -> JSX

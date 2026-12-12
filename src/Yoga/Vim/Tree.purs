@@ -9,6 +9,10 @@ module Yoga.Vim.Tree
   , placeOf
   , itemNear
   , items
+  , allItems
+  , levelOf
+  , ownerOf
+  , firstInside
   ) where
 
 import Prelude
@@ -39,7 +43,8 @@ data Layout = Vertical | Horizontal
 derive instance Eq Layout
 
 -- | Everything that can be focused, in document order. Containers decide which motions move between their children. A `selected` item, like the open tab, is where `j` and `k` enter its container.
-data Tree = Item { id :: ItemId, selected :: Boolean } | Container { id :: ContainerId, layout :: Layout } (Array Tree)
+-- | An item may hold lists of its own, its `inner` level, like a card holds its title and its notes: `i` goes in, `Escape` comes back out.
+data Tree = Item { id :: ItemId, selected :: Boolean, inner :: Array Tree } | Container { id :: ContainerId, layout :: Layout } (Array Tree)
 
 -- | Where an item sits, so focus can find its way back after the item is gone.
 type Place = { container :: ContainerId, index :: Int }
@@ -47,7 +52,7 @@ type Place = { container :: ContainerId, index :: Int }
 -- | The item a motion lands on, starting from the focused item. At the edge of a list it carries on in the list around it, like from a table's first row up to its tabs.
 navigate :: Count -> Motion -> ItemId -> Tree -> Maybe ItemId
 navigate count motion focused tree = do
-  crumbs <- crumbsTo focused tree
+  crumbs <- crumbsTo focused (levelOf focused tree)
   let position = innermostIndex crumbs
   let landingIn crumb = findMap (enter (preferenceFor motion position)) (candidates crumb)
   findMap landingIn (innermostFirstAlong (axisOf motion) crumbs)
@@ -60,7 +65,7 @@ navigate count motion focused tree = do
 -- | The items an operator acts on, in document order.
 covered :: Target -> ItemId -> Tree -> Array ItemId
 covered target focused tree = fromMaybe [ focused ] do
-  crumbs <- crumbsTo focused tree
+  crumbs <- crumbsTo focused (levelOf focused tree)
   crumb <- innermostAlong (axisOf motion) crumbs
   let destinationIndex = clamp 0 (Array.length crumb.children - 1) (destination count motion crumb)
   let range = Array.slice (min crumb.index destinationIndex) (max crumb.index destinationIndex + 1) crumb.children
@@ -82,21 +87,58 @@ itemNear place tree = case containerWithId place.container tree of
 
 containerWithId :: ContainerId -> Tree -> Maybe (Array Tree)
 containerWithId wanted = case _ of
-  Item _ -> Nothing
+  Item { inner } -> findMap (containerWithId wanted) inner
   Container { id } children
     | id == wanted -> Just children
     | otherwise -> findMap (containerWithId wanted) children
 
+-- | The items on one level: an item counts, the parts inside it do not.
 items :: Tree -> Array ItemId
 items = case _ of
   Item { id } -> [ id ]
   Container _ children -> children >>= items
 
+-- | Every item on every level, like for jump hints, which may land anywhere.
+allItems :: Tree -> Array ItemId
+allItems = case _ of
+  Item { id, inner } -> Array.cons id (inner >>= allItems)
+  Container _ children -> children >>= allItems
+
+-- | The level an item moves on: the whole tree, or the inside of the item it is a part of. Motions and operators stay on it.
+levelOf :: ItemId -> Tree -> Tree
+levelOf wanted tree = fromMaybe tree (insideOf tree)
+  where
+  insideOf = case _ of
+    Item { inner } | not (Array.null inner) -> do
+      let level = levelFrom inner
+      if Array.elem wanted (allItems level) then Just (fromMaybe level (insideOf level)) else Nothing
+    Item _ -> Nothing
+    Container _ children -> findMap insideOf children
+
+-- | The item whose inside another item is part of, where `Escape` goes back to.
+ownerOf :: ItemId -> Tree -> Maybe ItemId
+ownerOf wanted = case _ of
+  Item { id, inner }
+    | Array.elem wanted (items (levelFrom inner)) -> Just id
+    | otherwise -> findMap (ownerOf wanted) inner
+  Container _ children -> findMap (ownerOf wanted) children
+
+-- | Where `i` lands inside an item: the first of its parts, if it has any.
+firstInside :: ItemId -> Tree -> Maybe ItemId
+firstInside wanted = case _ of
+  Item { id, inner }
+    | id == wanted -> enter FirstItem (levelFrom inner)
+    | otherwise -> findMap (firstInside wanted) inner
+  Container _ children -> findMap (firstInside wanted) children
+
+levelFrom :: Array Tree -> Tree
+levelFrom = Container { id: ContainerId "vim-inner", layout: Vertical }
+
 type Crumb = { container :: ContainerId, layout :: Layout, children :: Array Tree, index :: Int }
 
 crumbsTo :: ItemId -> Tree -> Maybe (Array Crumb)
 crumbsTo wanted = case _ of
-  Item { id } -> if id == wanted then Just [] else Nothing
+  Item { id, inner } -> if id == wanted then Just [] else findMap (crumbsTo wanted) inner
   Container { id, layout } children -> do
     let withinChild index child = crumbsTo wanted child <#> Array.cons { container: id, layout, children, index }
     findMap identity (Array.mapWithIndex withinChild children)

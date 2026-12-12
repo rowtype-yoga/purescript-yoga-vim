@@ -12,7 +12,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Foldable (for_, traverse_)
-import Data.Maybe (Maybe(..), isNothing, maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.Traversable (traverse)
 import Data.Variant (Variant, inj)
 import Effect (Effect)
@@ -31,7 +31,7 @@ import Yoga.Vim.Registry (Registry, Snapshot, VimAction, containerElementOf, dis
 import Yoga.Vim.Juice (settle, shake)
 import Data.String.CodeUnits as String
 import Yoga.Vim.Timeline (Timeline)
-import Yoga.Vim.Tree (ContainerId, ItemId, covered, itemNear, items, navigate, placeOf)
+import Yoga.Vim.Tree (ContainerId, ItemId, allItems, covered, firstInside, itemNear, items, navigate, ownerOf, placeOf)
 
 data Mode
   = Normal (Array Key)
@@ -96,7 +96,14 @@ modifierKeys = [ "Shift", "Control", "Alt", "Meta", "CapsLock" ]
 
 stepIn :: Env -> Mode -> Key -> Effect Unit -> Effect Unit
 stepIn env mode pressed consume = case mode of
-  Normal [] | pressed == "Escape" -> env.readFilter >>= traverse_ \_ -> consume *> clearFilter env
+  Normal [] | pressed == "Escape" -> do
+    filter <- env.readFilter
+    case filter of
+      Just _ -> consume *> clearFilter env
+      Nothing -> do
+        current <- snapshot env.registry
+        focused <- focusedItemId
+        for_ (focused >>= flip ownerOf current.tree) \owner -> consume *> focusItem owner current
   Normal pending -> case parse (pending <> [ pressed ]) of
     NeedMore -> consume *> env.setMode (Normal (pending <> [ pressed ]))
     Done command -> do
@@ -140,7 +147,9 @@ handToText :: Env -> Array Key -> Effect Boolean
 handToText env keys = do
   current <- snapshot env.registry
   focused <- focusedItemId
-  editor <- maybe (pure Nothing) editorWithin (focused >>= flip elementOf current)
+  -- An item with parts hands nothing over: its fields are one level down.
+  let hasParts = maybe false (\id -> isJust (firstInside id current.tree)) focused
+  editor <- if hasParts then pure Nothing else maybe (pure Nothing) editorWithin (focused >>= flip elementOf current)
   case editor of
     Just field | Array.all isCharacter keys -> focusEditor field *> typeKeys keys field $> true
     _ -> pure false
@@ -181,20 +190,12 @@ run env = case _ of
     Change -> dispatch focused current (inj (Proxy @"change") focused)
   Paste -> withFocused \focused current -> dispatch focused current (inj (Proxy @"paste") focused)
   PasteBefore -> withFocused \focused current -> dispatch focused current (inj (Proxy @"pasteBefore") focused)
-  Activate -> withFocused \focused current -> case elementOf focused current of
-    Just element -> do
-      pressable <- isPressable element
-      editable <- firstEditableWithin element
-      case pressable, editable of
-        true, _ -> press element
-        false, Just field -> focusElement field
-        false, Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
-    Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
-  EnterInsert -> withFocused \focused current -> do
-    editable <- maybe (pure Nothing) firstEditableWithin (elementOf focused current)
-    case editable of
-      Just element -> focusElement element
-      Nothing -> dispatch focused current (inj (Proxy @"change") focused)
+  Activate -> withFocused \focused current -> case firstInside focused current.tree of
+    Just part -> focusItem part current
+    Nothing -> open focused current
+  EnterInsert -> withFocused \focused current -> case firstInside focused current.tree of
+    Just part -> focusItem part current
+    Nothing -> editInside focused current
   ShowHints -> snapshot env.registry >>= visibleHints >>= Hinting "" >>> env.setMode
   ShowHelp -> leaderMenu env >>= Helping >>> env.setMode
   OpenLeader -> leaderMenu env >>= Leader [] >>> env.setMode
@@ -227,6 +228,24 @@ run env = case _ of
   dispatch focused current action = do
     handler <- dispatchFor focused current
     for_ handler \send -> restoringFocus env.registry (send action)
+
+  -- `Enter` on an item without parts: press it if it is a button, else go into its field, else let the app open it.
+  open focused current = case elementOf focused current of
+    Just element -> do
+      pressable <- isPressable element
+      editable <- firstEditableWithin element
+      case pressable, editable of
+        true, _ -> press element
+        false, Just field -> focusElement field
+        false, Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
+    Nothing -> dispatch focused current (inj (Proxy @"activate") focused)
+
+  -- `i` on an item without parts: into its field, or the app's own way to change it.
+  editInside focused current = do
+    editable <- maybe (pure Nothing) firstEditableWithin (elementOf focused current)
+    case editable of
+      Just element -> focusElement element
+      Nothing -> dispatch focused current (inj (Proxy @"change") focused)
 
 -- | Changes are what `.` repeats; moving, yanking and opening menus are not.
 changesDocument :: Command -> Boolean
@@ -285,7 +304,7 @@ leaderMenu env = do
 
 visibleHints :: Snapshot -> Effect (Array Hint)
 visibleHints current = do
-  positions <- traverse positioned (items current.tree)
+  positions <- traverse positioned (allItems current.tree)
   let visible = Array.catMaybes positions
   pure (Array.zipWith (\label { item, left, top } -> { label, item, left, top }) (labelsFor (Array.length visible)) visible)
   where

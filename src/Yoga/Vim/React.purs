@@ -59,6 +59,7 @@ vimRow :: { id :: ContainerId } -> Array JSX -> JSX
 vimRow props children = vimRowWith props \attributes -> div attributes children
 
 -- | Something that can be focused. Its `menu` appears under `SPC m` while it has focus. Keyed by its id, so its DOM node and focus follow the item when lists change.
+-- | A `vimList` drawn inside an item holds its parts, one level down: `i` and `Enter` go in, `Escape` comes back out, and motions and operators stay on the level they start on.
 vimItem :: { id :: ItemId, menu :: Menu } -> Array JSX -> JSX
 vimItem props children = vimItemWith props \attributes -> div attributes children
 
@@ -115,7 +116,7 @@ rootComponent = unsafePerformEffect do
     let dismiss = env.readMode >>= case _ of
           Confirming _ -> env.setMode (Normal [])
           _ -> pure unit
-    pure $ provider scopeContext (Just { registry, parent: Nothing, perform: run env, reportTextMode: setTextMode, hidden, ask, dismiss })
+    pure $ provider scopeContext (Just { registry, parent: Nothing, owner: Nothing, perform: run env, reportTextMode: setTextMode, hidden, ask, dismiss })
       ([ focusTrail ] <> children <> [ overlays mode textMode filter ])
   where
   envFor { registry, modeRef, setModeState, filterRef, setFilterState, lastChangeRef, latestProps } =
@@ -152,8 +153,8 @@ containerComponent = unsafePerformEffect do
     useEffectAlways (writeRef dispatchRef dispatch $> mempty)
     useEffect id do
       registerElement scope elementRef \element ->
-        { parent: scope >>= _.parent, element, node: ContainerNode { id, layout, dispatch: readRef dispatchRef } }
-    pure $ provider scopeContext (scope <#> _ { parent = Just id })
+        { parent: scope >>= _.parent, owner: scope >>= _.owner, element, node: ContainerNode { id, layout, dispatch: readRef dispatchRef } }
+    pure $ provider scopeContext (scope <#> _ { parent = Just id, owner = Nothing })
       [ render { ref: reactRef elementRef, className: classFor layout, "data-vim-container": un ContainerId id } ]
   where
   classFor = case _ of
@@ -169,9 +170,11 @@ itemComponent = unsafePerformEffect do
     useEffectAlways (writeRef menuRef menu $> mempty)
     useEffect id do
       registerElement scope elementRef \element ->
-        { parent: scope >>= _.parent, element, node: ItemNode { id, menu: readRef menuRef } }
+        { parent: scope >>= _.parent, owner: scope >>= _.owner, element, node: ItemNode { id, menu: readRef menuRef } }
     let hidden = maybe false (_.hidden >>> Set.member id) scope
-    pure $ render { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id, hidden }
+    -- Lists drawn inside this item are its parts, one level down.
+    pure $ provider scopeContext (scope <#> _ { owner = Just id })
+      [ render { ref: reactRef elementRef, className: "vim-item", tabIndex: 0, "data-vim-item": un ItemId id, hidden } ]
 
 registerElement :: Maybe Scope -> React.Ref (Nullable DOM.Node) -> (Element.Element -> Registry.Entry) -> Effect (Effect Unit)
 registerElement scope elementRef entryFor = do

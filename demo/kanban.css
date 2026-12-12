@@ -94,24 +94,35 @@ body {
 
 .vim-list { display: flex; flex-direction: column; gap: 12px; min-height: 60px; }
 
-/* The items are a card's parts, its title and its quote or notes. Each reaches a little past its text: that is where the focus block shows. */
+/* Two levels. On the board a card is the item: it reaches a little past its edges, and there the focus block glows as a rim.
+   Inside a card (i or Enter) its parts are the items, and a soft violet block flies from part to part over the white of the card. */
 .vim-item {
-  position: relative;
-  z-index: 2;
   outline: none;
+  padding: 4px;
+  margin: -4px;
+  border-radius: 20px;
+}
+
+.card .vim-item {
+  position: relative;
+  z-index: 3;
   padding: 6px 8px;
   margin: -6px -8px;
   border-radius: 10px;
 }
 
-/* A soft violet block flies from part to part, above the white of the card and below its text. */
 .vim-focus-trail {
-  background: rgba(108, 76, 245, 0.1);
+  background: linear-gradient(120deg, var(--violet), var(--pink) 55%, #ffb36b);
   z-index: 1;
 }
 
-/* The card that holds the focus wears the glowing rim: a gradient drawn in its border, which is always there and only coloured in. */
+body:has(.card .vim-item:focus-within) .vim-focus-trail { background: rgba(108, 76, 245, 0.1); }
+
+/* The card sits above the block, so only the rim shows; with focus inside it steps back, so the block can lie on its white.
+   That card then wears the rim itself: a gradient drawn in its border, which is always there and only coloured in. */
 .card {
+  position: relative;
+  z-index: 2;
   padding: 12px 14px 13px;
   border: 2px solid transparent;
   border-radius: 16px;
@@ -120,7 +131,10 @@ body {
   transition: box-shadow 0.35s;
 }
 
+.card .vim-list { gap: 6px; min-height: 0; }
+
 .card:focus-within {
+  position: static;
   background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(120deg, var(--violet), var(--pink) 55%, #ffb36b) border-box;
   box-shadow: 0 2px 4px rgba(30, 27, 46, 0.06), 0 18px 36px -18px rgba(108, 76, 245, 0.45);
 }
@@ -257,9 +271,6 @@ body {
 
 /* Lining figures sit centred in the round counters; the text keeps its old-style ones. */
 .column-title .count { font-variant-numeric: lining-nums; }
-
-/* A card is a list of its parts now: no minimum height, a small gap between title and quote. */
-.card.vim-list { gap: 6px; min-height: 0; }
 
 /* The picture bleeds to the inner edge of the card, so the rim stays visible around it. */
 .card .card-picture { width: calc(100% + 28px); margin: 12px -14px -13px; }

@@ -10,7 +10,7 @@ import Data.Tuple.Nested ((/\))
 import Data.Variant (Variant, inj, match)
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
-import React.Basic (JSX, keyed)
+import React.Basic (JSX)
 import React.Basic.Hooks (component, useEffect, useState, useState')
 import React.Basic.Hooks as React
 import Type.Proxy (Proxy(..))
@@ -22,7 +22,7 @@ import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, img, p, span)
 import Demo.Pages (switchPage)
 import Yoga.Vim.Menu (Menu, action, group, menu)
-import Yoga.Vim.React (ContainerId(..), ItemId(..), VimAction, useTimeline, vimItem, vimList, vimListWith, vimRoot, vimRow, vimTextField)
+import Yoga.Vim.React (ContainerId(..), ItemId(..), VimAction, useTimeline, vimItem, vimList, vimRoot, vimRow, vimTextField)
 
 main :: Effect Unit
 main = do
@@ -102,30 +102,29 @@ onVimAction context = match
   yank ids = context.setUi _ { register = Array.filter (\card -> Array.elem card.id ids) (allCards context.board) }
   edit id = context.setUi _ { editing = Just id }
 
--- | A card is a little list of its parts: `j` and `k` walk its title, then its quote or notes, then on into the next card.
--- | `Enter` opens the part it is on; deleting, yanking and pasting on any part act on the whole card.
+-- | A card is one item on the board: `j` and `k` move from card to card, and `dd`, `yy`, `p` act on whole cards.
+-- | A card with a quote or notes has parts, one level down: `i` or `Enter` goes inside, where `j` and `k` walk its title and its text,
+-- | `dd` on the text drops just the text, and `Escape` comes back out to the card. A card with only a title has no inside; `Enter` opens the title.
 cardView :: Context -> Card -> JSX
-cardView context card = keyed (un ItemId card.id) $
-  vimListWith { id: ContainerId (un ItemId card.id), dispatch: onPartAction context card } \attributes ->
-    div attributes { className = attributes.className <> " card" } ([ titlePart ] <> detailPart)
+cardView context card = vimItem { id: card.id, menu: cardMenu context card }
+  [ div { className: "card" } case card.detail of
+      Quote quote -> parts [ detailPart "card-quote" (detailEditor { card, text: quote, keep: Quote, context }) ]
+      Notes text -> parts [ detailPart "card-notes" (detailEditor { card, text, keep: Notes, context }) ]
+      Picture source -> [ title, img { className: "card-picture", src: source, alt: "" } ]
+      Plain -> [ title ]
+  ]
   where
-  titlePart = vimItem { id: part "title", menu: cardMenu context card }
-    [ if context.ui.editing == Just card.id then titleEditor { card, context } else div { className: "card-title" } card.title
-    , picture
-    ]
-  picture = case card.detail of
-    Picture source -> img { className: "card-picture", src: source, alt: "" }
-    _ -> mempty
-  detailPart = case card.detail of
-    Quote quote -> [ vimItem { id: part "detail", menu: cardMenu context card } [ div { className: "card-quote" } [ detailEditor { card, text: quote, keep: Quote, context } ] ] ]
-    Notes text -> [ vimItem { id: part "detail", menu: cardMenu context card } [ div { className: "card-notes" } [ detailEditor { card, text, keep: Notes, context } ] ] ]
-    _ -> []
+  title = if context.ui.editing == Just card.id then titleEditor { card, context } else div { className: "card-title" } card.title
+  parts details = [ vimList { id: ContainerId (un ItemId card.id <> "/parts"), dispatch: onPartAction context card } ([ titlePart ] <> details) ]
+  titlePart = vimItem { id: part "title", menu: cardMenu context card } [ title ]
+  detailPart className editor = vimItem { id: part "detail", menu: cardMenu context card } [ div { className } [ editor ] ]
   part name = ItemId (un ItemId card.id <> "/" <> name)
 
--- | Whatever part an intent names, it means this card; only the title opens the title editor, the other parts open their own field.
+-- | Inside a card: the title stands for the card, so deleting it deletes the card; deleting the text leaves the card with just its title.
+-- | Yanking and pasting always take whole cards.
 onPartAction :: Context -> Card -> Variant VimAction -> Effect Unit
 onPartAction context card = match
-  { delete: \_ -> onCard (inj (Proxy @"delete") [ card.id ])
+  { delete: \ids -> if Array.elem (titleOf card) ids then onCard (inj (Proxy @"delete") [ card.id ]) else context.change (inj (Proxy @"editDetail") { card: card.id, detail: Plain })
   , yank: \_ -> onCard (inj (Proxy @"yank") [ card.id ])
   , change: \_ -> onCard (inj (Proxy @"change") card.id)
   , activate: \_ -> onCard (inj (Proxy @"activate") card.id)
@@ -134,6 +133,7 @@ onPartAction context card = match
   }
   where
   onCard = onVimAction context
+  titleOf { id } = ItemId (un ItemId id <> "/title")
 
 cardMenu :: Context -> Card -> Menu
 cardMenu context card = menu

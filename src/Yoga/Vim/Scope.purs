@@ -20,6 +20,7 @@ import Yoga.Vim.Tree (ContainerId, ItemId)
 type Scope =
   { registry :: Registry
   , parent :: Maybe ContainerId
+  , owner :: Maybe ItemId
   , perform :: Command -> Effect Unit
   , reportTextMode :: Maybe VimMode -> Effect Unit
   , hidden :: Set ItemId

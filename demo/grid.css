@@ -223,5 +223,5 @@ html, body {
 @keyframes draw-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes draw-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 
-/* A card is a list of its parts: one line is enough for a card with only a title. */
-.card.vim-list { min-height: 0; }
+/* The parts of a card are a list of their own, as long as they are. */
+.card .vim-list { min-height: 0; }

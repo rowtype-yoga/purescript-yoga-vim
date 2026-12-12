@@ -92,6 +92,8 @@ Das schwierigste Problem verbirgt sich in den Textfeldern. Wer Vim gewohnt ist, 
 
 *yoga-vim* löst das mit dem Editor CodeMirror und dessen Vim-Modus und vor allem mit Aufmerksamkeit für die Ränder. `i` oder `Enter` auf einem Element springt in dessen Textfeld. Und was die Anwendung nicht versteht, geht gleich ins Feld: `A` hängt hinten an, `ciw` ersetzt ein Wort, `x` löscht einen Buchstaben, ohne dass man vorher hineinspringen müsste. Ein leeres Feld beginnt gleich im Einfügemodus, weil man dort ohnehin schreiben will. Escape im Normalmodus führt zurück zur Anwendung, und nur Escape. Wer im Text `j` drückt, bleibt im Text, auch in der letzten Zeile; ein Feld, das man aus Versehen verlässt, wäre schlimmer als eines, das man bewusst verlassen muss. Die Statuszeile am unteren Rand verrät jederzeit, welches der beiden Vims gerade zuhört: `NORMAL` für die Anwendung, `TEXT INSERT` oder `TEXT NORMAL` für das Feld.
 
+Zwischen Anwendung und Text liegt manchmal noch eine Ebene. Eine Karte mit Notizen ist ein Ding, wenn man das Board aufräumt, und mehrere, wenn man an ihr schreibt. *yoga-vim* macht daraus Ebenen, wie Zeilen in Absätzen: Auf dem Board zählen `j`, `3j`, `gg` und `dd` ganze Karten. `i` führt in die Karte hinein, dort gehen `j` und `k` über Titel und Notizen, und `dd` auf den Notizen löscht nur die Notizen. Noch ein `i`, und man ist im Text. Escape führt Schritt für Schritt wieder hinaus. Eine Liste, die in einem Element steht, sind dessen Teile; mehr muss man dafür nicht schreiben.
+
 Ein kleiner Rat steckt noch darin. Wer seine Änderung erst beim Verlassen des Feldes einträgt und nicht bei jedem Tastendruck, macht später mit einem einzigen `u` die ganze Bearbeitung rückgängig statt eines einzelnen Buchstabens.
 
 ## Der Werkzeugkasten
@@ -139,8 +141,8 @@ Dann http://localhost:4173 öffnen und `?` drücken. Die shadcn-Seite liegt unte
 | `3j` | Zahlen gehen überall |
 | `dd` `3dd` `d2j` `dG` | löschen |
 | `yy` `p` `P` | kopieren, dahinter oder davor einfügen |
-| `cc` `i` | bearbeiten |
-| `Enter` | öffnen, drücken oder ins Textfeld |
+| `cc` | bearbeiten |
+| `i` `Enter` | hinein: in die Teile eines Elements, ins Textfeld, oder öffnen und drücken |
 | `A` `ciw` `x` … | gehen ins Textfeld des Elements |
 | `u` `Ctrl-r` | rückgängig, wiederholen |
 | `.` | letzte Änderung noch einmal, dort, wo der Fokus jetzt ist |
@@ -151,7 +153,7 @@ Dann http://localhost:4173 öffnen und `?` drücken. Die shadcn-Seite liegt unte
 | `SPC` | das eigene Menü |
 | `SPC m` | das Menü des fokussierten Elements |
 | `?` | alles hier, dazu der ganze Menübaum |
-| `Esc` | zurück in den Normalmodus |
+| `Esc` | eine Ebene zurück: aus dem Feld zum Teil, vom Teil zum Element |
 
 ### Die Bausteine
 

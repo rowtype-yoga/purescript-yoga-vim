@@ -1,0 +1,248 @@
+/* The board from index.html, the very same code, in other clothes: proportional type, glass columns, white cards,
+   and a focus block that becomes a glowing rim around the card it lands on. */
+:root {
+  --ink: #1e1b2e;
+  --muted: #6d6883;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --card: #ffffff;
+  --violet: #6c4cf5;
+  --pink: #ef4f9a;
+  --mint: #19b38a;
+  --accent: var(--violet);
+  --bg: #ffffff;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --text: "Geist", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+/* The sky lives on html and stays put while the page scrolls. */
+html {
+  min-height: 100%;
+  background:
+    radial-gradient(60vw 50vw at 0% 0%, #e4dcff 0%, transparent 60%),
+    radial-gradient(55vw 45vw at 100% 10%, #ffe0d2 0%, transparent 60%),
+    radial-gradient(60vw 50vw at 60% 100%, #d4f5e8 0%, transparent 60%),
+    #f4f1fb;
+  background-attachment: fixed;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 15px/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { min-height: 100vh; padding: 56px clamp(20px, 4vw, 64px) 120px; }
+
+.title { margin-bottom: 40px; }
+
+.title h1 {
+  margin: 0;
+  font: 800 clamp(44px, 6vw, 76px)/0.95 var(--display);
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.035em;
+  background: linear-gradient(100deg, var(--violet), var(--pink) 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtitle { margin: 14px 0 0; max-width: 46ch; font-size: 17px; color: var(--muted); }
+
+/* Columns as frosted glass panes. */
+.vim-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(260px, 340px));
+  gap: 24px;
+  align-items: start;
+}
+
+.column {
+  padding: 18px 16px 20px;
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 20px 50px -30px rgba(60, 40, 140, 0.35);
+}
+
+.column-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 6px 14px;
+  font: 700 19px/1 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.column-title .count {
+  min-width: 26px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(108, 76, 245, 0.1);
+  color: var(--violet);
+  font: 600 12px/1 var(--text);
+  text-align: center;
+}
+
+.vim-list { display: flex; flex-direction: column; gap: 12px; min-height: 60px; }
+
+/* The item is a little larger than its card: that margin is where the focus block glows. It flies above the glass columns and below the cards. */
+.vim-item {
+  outline: none;
+  padding: 4px;
+  margin: -4px;
+  border-radius: 20px;
+}
+
+.vim-focus-trail {
+  background: linear-gradient(120deg, var(--violet), var(--pink) 55%, #ffb36b);
+  background-attachment: fixed;
+  z-index: 1;
+}
+
+.card {
+  position: relative;
+  z-index: 2;
+  padding: 14px 16px 15px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(30, 27, 46, 0.06), 0 8px 24px -16px rgba(30, 27, 46, 0.3);
+  transition: box-shadow 0.35s;
+}
+
+.vim-item:focus .card, .vim-item:focus-within .card {
+  box-shadow: 0 2px 4px rgba(30, 27, 46, 0.06), 0 18px 36px -18px rgba(108, 76, 245, 0.45);
+}
+
+.card-title { font: 600 15.5px/1.35 var(--text); letter-spacing: -0.005em; }
+
+.card-picture {
+  display: block;
+  width: calc(100% + 32px);
+  height: 150px;
+  margin: 12px -16px -15px;
+  object-fit: cover;
+  border-radius: 0 0 16px 16px;
+}
+
+.card-quote {
+  margin: 8px 0 0;
+  font: 500 19px/1.3 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--violet);
+}
+
+.card-notes { margin-top: 8px; color: var(--muted); font-size: 14px; }
+
+.vim-text-field .cm-editor { border-radius: 8px; }
+.vim-text-field .cm-editor.cm-focused { background: #f3f0ff; box-shadow: 0 0 0 5px #f3f0ff; color: var(--ink); }
+.card-title-input .cm-editor { font: 600 15.5px/1.35 var(--text); }
+
+/* Status line: a floating pill in the bottom corner. */
+.vim-status {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(30, 27, 46, 0.88);
+  color: #fff;
+  font: 500 13px/1 var(--text);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px -10px rgba(30, 27, 46, 0.5);
+}
+
+.vim-status-mode {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--violet), var(--pink));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.vim-status-keys { font-family: var(--mono); color: #c9b8ff; }
+.vim-status-keys:empty, .vim-status-filter:empty, .vim-status-command:empty { display: none; }
+.vim-status-filter { font-family: var(--mono); }
+.vim-status-help { padding-right: 10px; opacity: 0.7; }
+.vim-status-command .cm-panels { background: none; border: none; color: inherit; position: static !important; }
+.vim-status-command .cm-vim-panel { padding: 0; min-height: 0; font-family: var(--mono); }
+.vim-status-command .cm-vim-panel input { color: inherit; background: none; border: none; outline: none; font: inherit; padding: 0; }
+
+.vim-which-key {
+  position: fixed;
+  right: 20px;
+  bottom: 72px;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(170px, auto));
+  gap: 4px 24px;
+  padding: 18px 22px;
+  border-radius: 20px;
+  background: rgba(30, 27, 46, 0.9);
+  color: #fff;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 24px 50px -20px rgba(30, 27, 46, 0.6);
+  font: 500 14px/1.7 var(--text);
+}
+
+.vim-entry { display: flex; gap: 12px; align-items: baseline; color: rgba(255, 255, 255, 0.75); }
+.vim-key { min-width: 22px; font: 500 12px/1 var(--mono); color: #c9b8ff; }
+.vim-entry-group { color: #fff; font-weight: 600; }
+
+.vim-hint {
+  position: fixed;
+  z-index: 40;
+  min-width: 24px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: linear-gradient(120deg, var(--violet), var(--pink));
+  color: #fff;
+  font: 600 12px/1 var(--mono);
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px -4px rgba(239, 79, 154, 0.6);
+}
+
+.vim-help {
+  position: fixed;
+  inset: 6vh 8vw;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  padding: 36px 44px;
+  overflow: auto;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 40px 90px -30px rgba(60, 40, 140, 0.45);
+  font: 400 14.5px/1.75 var(--text);
+}
+
+.vim-help-heading {
+  display: block;
+  margin-bottom: 12px;
+  font: 700 22px/1.1 var(--display);
+  letter-spacing: -0.015em;
+}
+.vim-help-section .vim-key { min-width: 96px; display: inline-block; color: var(--violet); }
+.vim-menu-nested { padding-left: 16px; }
+.vim-menu-tree .vim-key { min-width: 26px; display: inline-block; color: var(--violet); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .vim-help { animation: arrive 260ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 50% 40%; }
+  .vim-which-key { animation: lift 220ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 100% 100%; }
+}
+@keyframes arrive { from { opacity: 0; transform: scale(0.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lift { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 900px) { .vim-row { grid-template-columns: 1fr; } .vim-help { grid-template-columns: 1fr; } }

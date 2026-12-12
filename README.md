@@ -6,7 +6,7 @@ Seit fast fünfzig Jahren tippen Programmierer `j`, wenn sie nach unten wollen. 
 
 ![yoga-vim im Browser: mit j und k durchs Board, Sprungetiketten mit f, das SPC-Menü, dd und u, ciw direkt ins Textfeld](docs/demo.webp)
 
-Wer lieber selbst tippt, findet [das Board](https://rowtype-yoga.github.io/purescript-yoga-vim/), [die shadcn-Seite](https://rowtype-yoga.github.io/purescript-yoga-vim/shadcn) und [ein Reisetagebuch ganz ohne Raster](https://rowtype-yoga.github.io/purescript-yoga-vim/journal) im Browser. Dort zeigt `?` jede Taste, und `SPC s` wechselt die Seite.
+Wer lieber selbst tippt, findet [das Board](https://rowtype-yoga.github.io/purescript-yoga-vim/), [dasselbe Board in ganz anderem Kleid](https://rowtype-yoga.github.io/purescript-yoga-vim/kanban), [die shadcn-Seite](https://rowtype-yoga.github.io/purescript-yoga-vim/shadcn) und [ein Reisetagebuch ganz ohne Raster](https://rowtype-yoga.github.io/purescript-yoga-vim/journal) im Browser. Dort zeigt `?` jede Taste, und `SPC s` wechselt die Seite.
 
 ---
 
@@ -108,7 +108,7 @@ Bleibt die Frage, wie sich das anfühlt. Wechselt der Modus, hüpft das Etikett 
 
 Am Ende ist es eine Frage der Form. Die Beispielanwendung trägt ein Design, das dem Terminal eine Verbeugung macht. Alles sitzt auf einem unsichtbaren Raster aus Zellen von neun mal vierundzwanzig Pixeln, gesetzt in der JetBrains Mono. Jeder Abstand ist eine ganze Zahl von Zellen, Etiketten haben keinen Innenabstand, und wo andere einen Rahmen ziehen würden, liegt eine Farbfläche, damit nichts um ein Pixel verrutscht. Fortschrittsbalken und Spinner sind Schrift, ein Häkchen ist `[x]`, ein Schalter `● on`, und eine Auswahlliste klappt nicht als Kärtchen mit Schatten auf, sondern als schlichte Liste mit einem `>` davor. Die Farben borgt sie sich bei den Terminalprogrammen von Charm: Rosa für den Fokus, Violett für Etiketten, Mint für gute Nachrichten. Wer in der Demo `SPC t g` drückt, sieht das Raster. Und der getönte Block, der das fokussierte Element markiert, springt nicht, er fliegt: Jede seiner vier Ecken hängt an einer eigenen Feder, die vorderen kommen früher an als die hinteren, sodass er sich auf dem Weg streckt und am Ziel zusammenzieht, wie der Cursor im Editor Neovide. Nur eines hätte kein Terminal je gekonnt: Mitten im Raster liegt ein Foto, auf ganze Zeilen zugeschnitten. Es ist das Terminal, wie es hätte aussehen können, wenn man ihm erlaubt hätte, erwachsen zu werden.
 
-Das Design ist nur ein Stylesheet ([`demo/grid.css`](demo/grid.css)) und keine Pflicht. Die Elemente der Bibliothek tragen Klassen wie `vim-item`, `vim-status`, `vim-which-key`, `vim-hint` und `vim-help`, und jeder darf sie gestalten, wie er mag.
+Das Design ist nur ein Stylesheet ([`demo/grid.css`](demo/grid.css)) und keine Pflicht. Die Elemente der Bibliothek tragen Klassen wie `vim-item`, `vim-status`, `vim-which-key`, `vim-hint` und `vim-help`, und jeder darf sie gestalten, wie er mag. Wie wenig Pflicht, zeigt [das Kanban](https://rowtype-yoga.github.io/purescript-yoga-vim/kanban): Es ist Zeichen für Zeichen derselbe Code wie das Board, nur mit [`demo/kanban.css`](demo/kanban.css) statt des Rasters, mit Proportionalschrift, Glas und weißen Karten, und der fliegende Block wird dort zu einem leuchtenden Rand.
 
 Ob die Welt eine weitere Art braucht, Listen zu bedienen, wird sie selbst entscheiden. Aber es hat etwas Versöhnliches, dass eine Handbewegung von einem Terminal aus dem Jahr 1976 hier einen Ort findet, an dem es Bilder gibt.
 

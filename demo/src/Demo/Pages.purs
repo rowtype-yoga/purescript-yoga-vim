@@ -12,6 +12,7 @@ switchPage :: Entry
 switchPage = group "s" "switch page"
   [ action "b" "board, on the grid" (go "./")
   , action "s" "shadcn components" (go "shadcn")
+  , action "k" "kanban, the board in other clothes" (go "kanban")
   , action "j" "journal, no grid at all" (go "journal")
   ]
   where

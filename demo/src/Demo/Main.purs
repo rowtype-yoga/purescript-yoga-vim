@@ -46,7 +46,7 @@ type BoardChange = Variant
   , rename :: { card :: ItemId, title :: String }
   , moveTo :: { card :: ItemId, column :: ContainerId }
   , addCard :: Unit
-  , editNotes :: { card :: ItemId, text :: String }
+  , editDetail :: { card :: ItemId, detail :: Detail }
   )
 
 -- | What undo leaves alone: which editor is open, what was yanked, how it looks.
@@ -121,8 +121,8 @@ detailView :: Context -> Card -> JSX
 detailView context card = case card.detail of
   Plain -> mempty
   Picture source -> img { className: "card-picture", src: source, alt: "" }
-  Quote quote -> p { className: "card-quote" } quote
-  Notes text -> div { className: "card-notes" } [ notesEditor { card, text, context } ]
+  Quote quote -> div { className: "card-quote" } [ detailEditor { card, text: quote, keep: Quote, context } ]
+  Notes text -> div { className: "card-notes" } [ detailEditor { card, text, keep: Notes, context } ]
 
 -- | Edits stay local while typing and become one change on leaving, so `u` undoes the whole edit.
 titleEditor :: { card :: Card, context :: Context } -> JSX
@@ -144,15 +144,16 @@ titleEditor = unsafePerformEffect do
     when (title /= card.title) (context.change (inj (Proxy @"rename") { card: card.id, title }))
     context.setUi _ { editing = Nothing }
 
-notesEditor :: { card :: Card, text :: String, context :: Context } -> JSX
-notesEditor = unsafePerformEffect do
-  component "NotesEditor" \{ card, text, context } -> React.do
+-- | Quotes and notes are vim text fields, so `Enter`, `A`, `ciw` and `x` on their card go straight into the text; `cc` still renames the card.
+detailEditor :: { card :: Card, text :: String, keep :: String -> Detail, context :: Context } -> JSX
+detailEditor = unsafePerformEffect do
+  component "DetailEditor" \{ card, text, keep, context } -> React.do
     draft /\ setDraft <- useState' text
     useEffect text (setDraft text $> mempty)
     pure $ vimTextField
       { value: draft
       , onChange: setDraft
-      , onBlur: when (draft /= text) (context.change (inj (Proxy @"editNotes") { card: card.id, text: draft }))
+      , onBlur: when (draft /= text) (context.change (inj (Proxy @"editDetail") { card: card.id, detail: keep draft }))
       , multiline: true
       , autoFocus: false
       , placeholder: ""
@@ -166,7 +167,7 @@ update = match
   , rename: \{ card, title } -> mapCards card _ { title = title }
   , moveTo: \{ card, column } board -> moveCard card column board
   , addCard: \_ board -> addCard board
-  , editNotes: \{ card, text } -> mapCards card _ { detail = Notes text }
+  , editDetail: \{ card, detail } -> mapCards card _ { detail = detail }
   }
   where
   withoutCards ids = mapColumns \column -> column { cards = Array.filter (\card -> not (Array.elem card.id ids)) column.cards }

@@ -5,11 +5,12 @@ import Prelude hiding (div)
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Maybe (Maybe(..))
+import Data.Newtype (un)
 import Data.Tuple.Nested ((/\))
 import Data.Variant (Variant, inj, match)
 import Effect (Effect)
 import Effect.Unsafe (unsafePerformEffect)
-import React.Basic (JSX)
+import React.Basic (JSX, keyed)
 import React.Basic.Hooks (component, useEffect, useState, useState')
 import React.Basic.Hooks as React
 import Type.Proxy (Proxy(..))
@@ -21,7 +22,7 @@ import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, img, p, span)
 import Demo.Pages (switchPage)
 import Yoga.Vim.Menu (Menu, action, group, menu)
-import Yoga.Vim.React (ContainerId(..), ItemId(..), VimAction, useTimeline, vimItem, vimList, vimRoot, vimRow, vimTextField)
+import Yoga.Vim.React (ContainerId(..), ItemId(..), VimAction, useTimeline, vimItem, vimList, vimListWith, vimRoot, vimRow, vimTextField)
 
 main :: Effect Unit
 main = do
@@ -101,13 +102,38 @@ onVimAction context = match
   yank ids = context.setUi _ { register = Array.filter (\card -> Array.elem card.id ids) (allCards context.board) }
   edit id = context.setUi _ { editing = Just id }
 
+-- | A card is a little list of its parts: `j` and `k` walk its title, then its quote or notes, then on into the next card.
+-- | `Enter` opens the part it is on; deleting, yanking and pasting on any part act on the whole card.
 cardView :: Context -> Card -> JSX
-cardView context card = vimItem { id: card.id, menu: cardMenu context card }
-  [ div { className: "card" }
-      [ if context.ui.editing == Just card.id then titleEditor { card, context } else div { className: "card-title" } card.title
-      , detailView context card
-      ]
-  ]
+cardView context card = keyed (un ItemId card.id) $
+  vimListWith { id: ContainerId (un ItemId card.id), dispatch: onPartAction context card } \attributes ->
+    div attributes { className = attributes.className <> " card" } ([ titlePart ] <> detailPart)
+  where
+  titlePart = vimItem { id: part "title", menu: cardMenu context card }
+    [ if context.ui.editing == Just card.id then titleEditor { card, context } else div { className: "card-title" } card.title
+    , picture
+    ]
+  picture = case card.detail of
+    Picture source -> img { className: "card-picture", src: source, alt: "" }
+    _ -> mempty
+  detailPart = case card.detail of
+    Quote quote -> [ vimItem { id: part "detail", menu: cardMenu context card } [ div { className: "card-quote" } [ detailEditor { card, text: quote, keep: Quote, context } ] ] ]
+    Notes text -> [ vimItem { id: part "detail", menu: cardMenu context card } [ div { className: "card-notes" } [ detailEditor { card, text, keep: Notes, context } ] ] ]
+    _ -> []
+  part name = ItemId (un ItemId card.id <> "/" <> name)
+
+-- | Whatever part an intent names, it means this card; only the title opens the title editor, the other parts open their own field.
+onPartAction :: Context -> Card -> Variant VimAction -> Effect Unit
+onPartAction context card = match
+  { delete: \_ -> onCard (inj (Proxy @"delete") [ card.id ])
+  , yank: \_ -> onCard (inj (Proxy @"yank") [ card.id ])
+  , change: \_ -> onCard (inj (Proxy @"change") card.id)
+  , activate: \_ -> onCard (inj (Proxy @"activate") card.id)
+  , paste: \_ -> onCard (inj (Proxy @"paste") card.id)
+  , pasteBefore: \_ -> onCard (inj (Proxy @"pasteBefore") card.id)
+  }
+  where
+  onCard = onVimAction context
 
 cardMenu :: Context -> Card -> Menu
 cardMenu context card = menu
@@ -116,13 +142,6 @@ cardMenu context card = menu
   ]
   where
   moveTo column = action column.key column.title (context.change (inj (Proxy @"moveTo") { card: card.id, column: column.id }))
-
-detailView :: Context -> Card -> JSX
-detailView context card = case card.detail of
-  Plain -> mempty
-  Picture source -> img { className: "card-picture", src: source, alt: "" }
-  Quote quote -> div { className: "card-quote" } [ detailEditor { card, text: quote, keep: Quote, context } ]
-  Notes text -> div { className: "card-notes" } [ detailEditor { card, text, keep: Notes, context } ]
 
 -- | Edits stay local while typing and become one change on leaving, so `u` undoes the whole edit.
 titleEditor :: { card :: Card, context :: Context } -> JSX

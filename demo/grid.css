@@ -127,13 +127,15 @@ html, body {
 .vim-text-field .cm-editor.cm-focused { background: var(--surface); }
 .vim-item:focus-within:not(:focus) { color: var(--fg); }
 
-/* Status line, like vim's, one row tall, in coloured segments. */
+/* Status line, like vim's, one row tall, in coloured segments.
+   One empty cell at either end, so the window's rounded corners don't bite into the labels. */
 .vim-status {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   height: var(--cell-h);
+  padding: 0 var(--cell-w);
   display: flex;
   gap: calc(2 * var(--cell-w));
   background: var(--surface);

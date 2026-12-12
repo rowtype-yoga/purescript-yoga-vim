@@ -38,6 +38,7 @@ todos = unsafePerformEffect do
     , yank: \_ -> pure unit
     , change: \_ -> pure unit
     , paste: \_ -> pure unit
+    , pasteBefore: \_ -> pure unit
     , activate: \_ -> pure unit
     }
 
@@ -137,7 +138,7 @@ Dann http://localhost:4173 öffnen und `?` drücken. Die shadcn-Seite liegt unte
 | `gg` `G` | zum Anfang, zum Ende |
 | `3j` | Zahlen gehen überall |
 | `dd` `3dd` `d2j` `dG` | löschen |
-| `yy` `p` | kopieren, dahinter einfügen |
+| `yy` `p` `P` | kopieren, dahinter oder davor einfügen |
 | `cc` `i` | bearbeiten |
 | `Enter` | öffnen, drücken oder ins Textfeld |
 | `A` `ciw` `x` … | gehen ins Textfeld des Elements |

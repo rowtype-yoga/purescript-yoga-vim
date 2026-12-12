@@ -180,6 +180,7 @@ run env = case _ of
     Yank -> dispatch focused current (inj (Proxy @"yank") (covered target focused current.tree))
     Change -> dispatch focused current (inj (Proxy @"change") focused)
   Paste -> withFocused \focused current -> dispatch focused current (inj (Proxy @"paste") focused)
+  PasteBefore -> withFocused \focused current -> dispatch focused current (inj (Proxy @"pasteBefore") focused)
   Activate -> withFocused \focused current -> case elementOf focused current of
     Just element -> do
       pressable <- isPressable element
@@ -232,6 +233,7 @@ changesDocument :: Command -> Boolean
 changesDocument = case _ of
   Operate Delete _ -> true
   Paste -> true
+  PasteBefore -> true
   _ -> false
 
 -- | Runs a remembered change again, on whatever has focus now.

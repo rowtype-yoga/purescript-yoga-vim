@@ -47,6 +47,7 @@ spec = describe "Yoga.Vim.Grammar" do
   describe "single keys" do
     it "reads the non-grammar commands" do
       typed "p" `shouldEqual` Done Paste
+      typed "P" `shouldEqual` Done PasteBefore
       typed "i" `shouldEqual` Done EnterInsert
       typed "f" `shouldEqual` Done ShowHints
       typed "?" `shouldEqual` Done ShowHelp

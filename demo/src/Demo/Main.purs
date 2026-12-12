@@ -42,6 +42,7 @@ data Detail = Plain | Picture String | Quote String | Notes String
 type BoardChange = Variant
   ( remove :: Array ItemId
   , insertAfter :: { after :: ItemId, cards :: Array Card }
+  , insertBefore :: { before :: ItemId, cards :: Array Card }
   , rename :: { card :: ItemId, title :: String }
   , moveTo :: { card :: ItemId, column :: ContainerId }
   , addCard :: Unit
@@ -94,6 +95,7 @@ onVimAction context = match
   , change: edit
   , activate: edit
   , paste: \after -> context.change (inj (Proxy @"insertAfter") { after, cards: context.ui.register })
+  , pasteBefore: \before -> context.change (inj (Proxy @"insertBefore") { before, cards: context.ui.register })
   }
   where
   yank ids = context.setUi _ { register = Array.filter (\card -> Array.elem card.id ids) (allCards context.board) }
@@ -159,7 +161,8 @@ notesEditor = unsafePerformEffect do
 update :: BoardChange -> Board -> Board
 update = match
   { remove: \ids -> withoutCards ids
-  , insertAfter: \{ after, cards } board -> insertAfter after cards board
+  , insertAfter: \{ after, cards } board -> insertNear after 1 cards board
+  , insertBefore: \{ before, cards } board -> insertNear before 0 cards board
   , rename: \{ card, title } -> mapCards card _ { title = title }
   , moveTo: \{ card, column } board -> moveCard card column board
   , addCard: \_ board -> addCard board
@@ -170,10 +173,11 @@ update = match
   mapCards id f = mapColumns \column -> column { cards = column.cards <#> \card -> if card.id == id then f card else card }
   mapColumns f board = board { columns = map f board.columns }
 
-  insertAfter after cards board = do
+  -- `past` is 1 to land after the anchor, 0 to land before it.
+  insertNear anchor past cards board = do
     let copies = Array.mapWithIndex (\offset card -> card { id = freshId (board.nextId + offset) }) cards
-    let placed column = case Array.findIndex (\card -> card.id == after) column.cards of
-          Just index -> column { cards = Array.take (index + 1) column.cards <> copies <> Array.drop (index + 1) column.cards }
+    let placed column = case Array.findIndex (\card -> card.id == anchor) column.cards of
+          Just index -> column { cards = Array.take (index + past) column.cards <> copies <> Array.drop (index + past) column.cards }
           Nothing -> column
     (mapColumns placed board) { nextId = board.nextId + Array.length copies }
 

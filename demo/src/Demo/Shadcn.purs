@@ -84,6 +84,7 @@ releases = unsafePerformEffect do
     , yank: \_ -> pure unit
     , change: \_ -> pure unit
     , paste: \_ -> pure unit
+  , pasteBefore: \_ -> pure unit
     , activate: \_ -> pure unit
     }
 
@@ -156,6 +157,7 @@ ignoreActions = match
   , yank: \_ -> pure unit
   , change: \_ -> pure unit
   , paste: \_ -> pure unit
+  , pasteBefore: \_ -> pure unit
   , activate: \_ -> pure unit
   }
 

@@ -44,6 +44,7 @@ type VimActionR r =
   , yank :: Array ItemId
   , change :: ItemId
   , paste :: ItemId
+  , pasteBefore :: ItemId
   , activate :: ItemId
   | r
   )

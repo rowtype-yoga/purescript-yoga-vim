@@ -98,6 +98,7 @@ help leader = div { className: "vim-help" }
     [ "dd 3dd d2j" /\ "delete"
     , "yy" /\ "yank"
     , "p" /\ "paste after"
+    , "P" /\ "paste before"
     , "cc i" /\ "edit"
     , "Enter" /\ "open, press, edit"
     , "A ciw x" /\ "straight into the text"

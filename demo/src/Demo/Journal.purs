@@ -47,6 +47,7 @@ data Kind
 type JournalChange = Variant
   ( remove :: Array ItemId
   , insertAfter :: { after :: ItemId, entries :: Array Entry }
+  , insertBefore :: { before :: ItemId, entries :: Array Entry }
   , caption :: { entry :: ItemId, text :: String }
   )
 
@@ -92,6 +93,7 @@ onVimAction context = match
   , change: \_ -> pure unit
   , activate: \_ -> pure unit
   , paste: \after -> context.change (inj (Proxy @"insertAfter") { after, entries: context.ui.register })
+  , pasteBefore: \before -> context.change (inj (Proxy @"insertBefore") { before, entries: context.ui.register })
   }
   where
   yank ids = context.setUi _ { register = Array.filter (\entry -> Array.elem entry.id ids) (allEntries context.journal) }
@@ -138,7 +140,8 @@ captionEditor = unsafePerformEffect do
 update :: JournalChange -> Journal -> Journal
 update = match
   { remove: \ids -> mapColumns \column -> column { entries = Array.filter (\entry -> not (Array.elem entry.id ids)) column.entries }
-  , insertAfter: \{ after, entries } current -> insertAfter after entries current
+  , insertAfter: \{ after, entries } current -> insertNear after 1 entries current
+  , insertBefore: \{ before, entries } current -> insertNear before 0 entries current
   , caption: \{ entry, text } -> mapColumns \column -> column { entries = column.entries <#> recaption entry text }
   }
   where
@@ -148,10 +151,11 @@ update = match
     Photo photo | entry.id == id -> entry { kind = Photo photo { caption = text } }
     _ -> entry
 
-  insertAfter after entries current = do
+  -- `past` is 1 to land after the anchor, 0 to land before it.
+  insertNear anchor past entries current = do
     let copies = Array.mapWithIndex (\offset entry -> entry { id = ItemId ("copy-" <> show (current.nextId + offset)) }) entries
-    let placed column = case Array.findIndex (\entry -> entry.id == after) column.entries of
-          Just index -> column { entries = Array.take (index + 1) column.entries <> copies <> Array.drop (index + 1) column.entries }
+    let placed column = case Array.findIndex (\entry -> entry.id == anchor) column.entries of
+          Just index -> column { entries = Array.take (index + past) column.entries <> copies <> Array.drop (index + past) column.entries }
           Nothing -> column
     (mapColumns placed current) { nextId = current.nextId + Array.length copies }
 

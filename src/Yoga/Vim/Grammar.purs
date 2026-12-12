@@ -63,6 +63,7 @@ data Command
   = Move Count Motion
   | Operate Operator Target
   | Paste
+  | PasteBefore
   | Activate
   | EnterInsert
   | ShowHints
@@ -81,6 +82,7 @@ instance Show Command where
     Move count motion -> "(Move " <> show count <> " " <> show motion <> ")"
     Operate operator target -> "(Operate " <> show operator <> " " <> show target <> ")"
     Paste -> "Paste"
+    PasteBefore -> "PasteBefore"
     Activate -> "Activate"
     EnterInsert -> "EnterInsert"
     ShowHints -> "ShowHints"
@@ -114,6 +116,7 @@ readCommand :: Count -> Array Key -> Step Command
 readCommand count = case _ of
   [] -> NeedMore
   [ "p" ] -> Done Paste
+  [ "P" ] -> Done PasteBefore
   [ "Enter" ] -> Done Activate
   [ "i" ] -> Done EnterInsert
   [ "f" ] -> Done ShowHints

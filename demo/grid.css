@@ -214,3 +214,11 @@ html, body {
 
 /* Moving focus scrolls smoothly, unless the system asks for less motion. */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Help and which-key draw themselves top to bottom, like a terminal painting its lines. */
+@media (prefers-reduced-motion: no-preference) {
+  .vim-help { animation: draw-down 180ms ease-out; }
+  .vim-which-key { animation: draw-up 140ms ease-out; }
+}
+@keyframes draw-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes draw-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }

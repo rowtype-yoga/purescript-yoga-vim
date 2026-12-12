@@ -9,12 +9,14 @@ module Yoga.Vim.Trail
   , hasLanded
   , corners
   , outline
+  , outlineFrom
+  , bounds
   ) where
 
 import Prelude
 
 import Data.Array as Array
-import Data.Foldable (all)
+import Data.Foldable (all, maximum, minimum)
 import Data.Maybe (fromMaybe)
 import Data.String (joinWith)
 import Data.Newtype (un)
@@ -68,15 +70,28 @@ hasLanded (Trail trail) = all landed trail.corners
   where
   landed corner = un Seconds corner.departsIn <= 0.0 && distance corner.position corner.destination < 0.5 && length corner.velocity < 1.0
 
+-- | The smallest rectangle around the corners, wherever the springs have stretched them.
+bounds :: Trail -> Rect
+bounds trail = { left: smallest xs, top: smallest ys, right: largest xs, bottom: largest ys }
+  where
+  xs = corners trail <#> _.x
+  ys = corners trail <#> _.y
+  smallest = fromMaybe 0.0 <<< minimum
+  largest = fromMaybe 0.0 <<< maximum
+
 -- | Top left, top right, bottom right, bottom left.
 corners :: Trail -> Array Point
 corners (Trail trail) = trail.corners <#> _.position
 
 -- | The block as an SVG path with rounded corners. Works while it is stretched and skewed: each corner is cut back along both of its edges and joined by a curve through the corner.
 outline :: Number -> Trail -> String
-outline radius trail = "M" <> joinWith " " (Array.mapWithIndex roundCorner points) <> " Z"
+outline = outlineFrom still
+
+-- | The same path, measured from `origin` instead of from the top left.
+outlineFrom :: Point -> Number -> Trail -> String
+outlineFrom origin radius trail = "M" <> joinWith " " (Array.mapWithIndex roundCorner points) <> " Z"
   where
-  points = corners trail
+  points = corners trail <#> \corner -> corner `minus` origin
   count = Array.length points
   pointAt index = fromMaybe still (Array.index points (index `mod` count))
   roundCorner index corner = do

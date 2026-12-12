@@ -37,7 +37,7 @@ import Data.String (Pattern(..))
 import Data.String as String
 import Control.Alt ((<|>))
 import Data.Nullable (Nullable, toMaybe, toNullable)
-import Data.Traversable (traverse)
+import Data.Traversable (for, traverse)
 import Effect (Effect)
 import Effect.Uncurried (EffectFn1, EffectFn2, mkEffectFn1, runEffectFn1, runEffectFn2)
 import Web.DOM (Element)
@@ -51,17 +51,15 @@ import Web.Event.EventTarget (EventTarget)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
 import Yoga.Vim.Tree (ContainerId(..), ItemId(..))
 
--- | Where the focused item is on screen and how round its corners are. Only when the item itself has focus, not something inside it.
+-- | Where the focused item is on screen and how round its corners are. Also while the focus is inside it, like in its text field.
 focusedItemShape :: Effect (Maybe Shape)
 focusedItemShape = do
   active <- activeElement
-  isItem <- maybe (pure false) (attribute itemAttribute >>> map isJust) active
-  case active of
-    Just element | isItem -> do
-      box <- runEffectFn1 boundingRectImpl element
-      radius <- runEffectFn1 cornerRadiusImpl element
-      pure (Just { box, radius: pixels radius })
-    _ -> pure Nothing
+  item <- join <$> traverse (closest itemSelector <<< Element.toEventTarget) active
+  for item \element -> do
+    box <- runEffectFn1 boundingRectImpl element
+    radius <- runEffectFn1 cornerRadiusImpl element
+    pure { box, radius: pixels radius }
   where
   pixels written = fromMaybe 0.0 (Number.fromString (fromMaybe written (String.stripSuffix (Pattern "px") written)))
 

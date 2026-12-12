@@ -262,3 +262,6 @@ body { background: #f4efe6; }
 
 /* Moving focus scrolls smoothly, unless the system asks for less motion. */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* The block is only as big as the entry now; the gradient still spans the window, so its colour drifts as it flies. */
+.vim-focus-trail { background-attachment: fixed; }

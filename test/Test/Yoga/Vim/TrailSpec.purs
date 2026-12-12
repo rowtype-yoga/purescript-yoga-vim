@@ -7,7 +7,7 @@ import Data.Maybe (fromMaybe)
 import Data.Time.Duration (Seconds(..))
 import Test.Spec (Spec, describe, it)
 import Test.Spec.Assertions (shouldEqual)
-import Yoga.Vim.Trail (Point, Trail, advance, corners, flyTo, hasLanded, landedOn, outline)
+import Yoga.Vim.Trail (Point, Trail, advance, bounds, corners, flyTo, hasLanded, landedOn, outline, outlineFrom)
 
 spec :: Spec Unit
 spec = describe "Yoga.Vim.Trail" do
@@ -33,6 +33,12 @@ spec = describe "Yoga.Vim.Trail" do
   it "draws sharp corners without a radius" do
     outline 0.0 (landedOn top) `shouldEqual`
       "M0.0 0.0 Q0.0 0.0 0.0 0.0 L90.0 0.0 Q90.0 0.0 90.0 0.0 L90.0 24.0 Q90.0 24.0 90.0 24.0 L0.0 24.0 Q0.0 24.0 0.0 24.0 Z"
+  it "is bounded by its corners, also while stretched" do
+    bounds (landedOn top) `shouldEqual` top
+    let flying = landedOn top # flyTo below # advance (Seconds 0.05)
+    bounds flying `shouldEqual` { left: (corner 0 flying).x, top: (corner 0 flying).y, right: (corner 2 flying).x, bottom: (corner 3 flying).y }
+  it "draws the same block measured from its own corner" do
+    outlineFrom { x: 30.0, y: 100.0 } 3.0 (landedOn { left: 30.0, top: 100.0, right: 120.0, bottom: 124.0 }) `shouldEqual` outline 3.0 (landedOn top)
   it "lands on the target" do
     let flown = Array.foldl (\trail _ -> advance (Seconds (1.0 / 60.0)) trail) (landedOn top # flyTo below) (Array.range 1 60)
     hasLanded flown `shouldEqual` true

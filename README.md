@@ -4,7 +4,9 @@ SOFTWARE
 
 Seit fast fünfzig Jahren tippen Programmierer `j`, wenn sie nach unten wollen. Eine kleine Bibliothek namens *yoga-vim* will diese Gewohnheit endlich dorthin bringen, wo heute alles stattfindet: in den Browser.
 
-![yoga-vim im Browser: mit j und k durchs Board, Sprungetiketten mit f, das SPC-Menü, dd und u, ciw direkt ins Textfeld](docs/demo.gif)
+![yoga-vim im Browser: mit j und k durchs Board, Sprungetiketten mit f, das SPC-Menü, dd und u, ciw direkt ins Textfeld](docs/demo.webp)
+
+Wer lieber selbst tippt, findet [das Board](https://rowtype-yoga.github.io/purescript-yoga-vim/) und [die shadcn-Seite](https://rowtype-yoga.github.io/purescript-yoga-vim/shadcn.html) im Browser. Dort zeigt `?` jede Taste.
 
 ---
 
@@ -118,7 +120,7 @@ spago install yoga-vim
 bun add react-dom @codemirror/state @codemirror/view @codemirror/commands @replit/codemirror-vim
 ```
 
-### Zum Ausprobieren
+### Zum Ausprobieren auf dem eigenen Rechner
 
 ```sh
 bun install

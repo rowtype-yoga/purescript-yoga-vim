@@ -19,6 +19,7 @@ import Web.HTML.HTMLDocument (toNonElementParentNode)
 import Web.HTML.Window (document)
 import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, img, p, span)
+import Demo.Pages (switchPage)
 import Yoga.Vim.Menu (Menu, action, group, menu)
 import Yoga.Vim.React (ContainerId(..), ItemId(..), VimAction, useTimeline, vimItem, vimList, vimRoot, vimRow, vimTextField)
 
@@ -62,7 +63,7 @@ app = unsafePerformEffect do
       [ vimRoot { menu: globalMenu context, timeline }
           [ div { className: "title" }
               [ h1 {} "release.board"
-              , p { className: "subtitle" } "A keyboard-first board. Press ? to see every key."
+              , p { className: "subtitle" } "A keyboard-first board. Press ? to see every key, SPC s for the other pages."
               ]
           , vimRow { id: ContainerId "board" } (board.columns <#> columnView context)
           ]
@@ -71,6 +72,7 @@ app = unsafePerformEffect do
 globalMenu :: Context -> Menu
 globalMenu context = menu
   [ group "b" "board" [ action "n" "new card" addCard ]
+  , switchPage
   , group "t" "toggle" [ action "g" "grid lines" (context.setUi \ui -> ui { showGrid = not ui.showGrid }) ]
   ]
   where

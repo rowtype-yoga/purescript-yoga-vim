@@ -5,8 +5,8 @@
   "scripts": {
     "build": "spago build",
     "test": "spago test",
-    "demo": "spago build -p yoga-vim-demo && bun --port 4173 demo/index.html demo/shadcn.html",
-    "build:demo": "spago build -p yoga-vim-demo && bun -e \"await Bun.build({ entrypoints: ['demo/index.html', 'demo/shadcn.html'], outdir: 'dist', minify: true, plugins: [(await import('bun-plugin-tailwind')).default] })\""
+    "demo": "spago build -p yoga-vim-demo && bun --port 4173 demo/index.html demo/shadcn.html demo/journal.html",
+    "build:demo": "spago build -p yoga-vim-demo && bun -e \"await Bun.build({ entrypoints: ['demo/index.html', 'demo/shadcn.html', 'demo/journal.html'], outdir: 'dist', minify: true, plugins: [(await import('bun-plugin-tailwind')).default] })\""
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

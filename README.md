@@ -6,7 +6,7 @@ Seit fast fünfzig Jahren tippen Programmierer `j`, wenn sie nach unten wollen. 
 
 ![yoga-vim im Browser: mit j und k durchs Board, Sprungetiketten mit f, das SPC-Menü, dd und u, ciw direkt ins Textfeld](docs/demo.webp)
 
-Wer lieber selbst tippt, findet [das Board](https://rowtype-yoga.github.io/purescript-yoga-vim/) und [die shadcn-Seite](https://rowtype-yoga.github.io/purescript-yoga-vim/shadcn.html) im Browser. Dort zeigt `?` jede Taste.
+Wer lieber selbst tippt, findet [das Board](https://rowtype-yoga.github.io/purescript-yoga-vim/), [die shadcn-Seite](https://rowtype-yoga.github.io/purescript-yoga-vim/shadcn) und [ein Reisetagebuch ganz ohne Raster](https://rowtype-yoga.github.io/purescript-yoga-vim/journal) im Browser. Dort zeigt `?` jede Taste, und `SPC s` wechselt die Seite.
 
 ---
 

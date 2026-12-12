@@ -127,7 +127,7 @@
               "web-html": ">=4.1.2 <5.0.0"
             },
             {
-              "yoga-react-dom": "*"
+              "yoga-react-dom": ">=3.0.0 <4.0.0"
             },
             {
               "yoga-shadcn": "*"

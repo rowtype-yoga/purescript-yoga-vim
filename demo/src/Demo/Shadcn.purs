@@ -27,6 +27,8 @@ import Web.HTML.Window (document)
 import Yoga.React.DOM (text)
 import Yoga.React.DOM.Client (createRoot, renderRoot)
 import Yoga.React.DOM.HTML (div, h1, p, span)
+import Demo.Pages (switchPage)
+import Yoga.Vim.Menu (menu)
 import Yoga.Vim.React (ContainerId(..), Dispatch, ItemId(..), useTimeline, vimConfirm, vimItem, vimList, vimRoot)
 
 main :: Effect Unit
@@ -47,12 +49,12 @@ releases = unsafePerformEffect do
     rows /\ change /\ timeline <- useTimeline initialReleases update
     deleting /\ setDeleting <- useState' []
     pure $ div { className: "app vim-shadcn" }
-      [ vimRoot { menu: mempty, timeline }
+      [ vimRoot { menu: menu [ switchPage ], timeline }
           [ confirmDeleting deleting (change (Remove deleting) *> setDeleting [] *> toast (deleted deleting)) (setDeleting [])
           , sonner { position: "bottom-right", theme: "dark", offset: "36px" }
           , div { className: "title" }
               [ h1 {} "release.table"
-              , p { className: "subtitle" } "shadcn components with vim keys. h and l switch tabs, j goes into them."
+              , p { className: "subtitle" } "shadcn components with vim keys. h and l switch tabs, j goes into them, SPC s for the other pages."
               ]
           , tabs "releases" {}
               [ vimList { id: ContainerId "page", dispatch: ignoreActions }

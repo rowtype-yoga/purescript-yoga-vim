@@ -1,0 +1,257 @@
+/* Northbound: the same keys with no grid at all. Proportional type, photos of every height, round corners,
+   and a focus block that takes the shape of whatever it lands on. */
+:root {
+  --paper: #f4efe6;
+  --paper-deep: #ebe4d6;
+  --ink: #1d1b18;
+  --muted: #776f64;
+  --accent: #df5530;
+  --accent-tint: rgba(223, 85, 48, 0.11);
+  --bg: var(--paper);
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+.journal.dark {
+  --paper: #15161a;
+  --paper-deep: #202127;
+  --ink: #efe9df;
+  --muted: #8d877e;
+  --accent: #ff7a50;
+  --accent-tint: rgba(255, 122, 80, 0.14);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body { background: #f4efe6; }
+
+.journal {
+  min-height: 100vh;
+  padding: 72px clamp(20px, 5vw, 80px) 120px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--sans);
+  transition: background 0.4s, color 0.4s;
+}
+
+/* Masthead: a magazine cover line, not a title bar. */
+.masthead { max-width: 1240px; margin: 0 auto 64px; }
+
+.kicker {
+  font: 600 13px/1 var(--sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.masthead h1 {
+  margin: 18px 0 20px;
+  font: 800 clamp(64px, 11vw, 168px)/0.88 var(--serif);
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.045em;
+}
+
+.dek {
+  max-width: 34ch;
+  margin: 0;
+  font: 400 clamp(19px, 1.9vw, 24px)/1.4 var(--serif);
+  font-variation-settings: "opsz" 24;
+  color: var(--muted);
+}
+
+/* Three columns of different rhythms; h and l cross them, j and k go down one. */
+.journal .vim-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 48px);
+  max-width: 1240px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.journal .vim-list { display: flex; flex-direction: column; gap: 28px; }
+
+.journal .vim-item {
+  outline: none;
+  border-radius: 22px;
+  padding: 14px;
+  margin: -14px;
+}
+
+/* The block that flies between items, rounded like them. */
+.vim-focus-trail { background: var(--accent-tint); z-index: 0; }
+.journal .vim-row { position: relative; z-index: 1; }
+
+.entry img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: var(--paper-deep);
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vim-item:focus .entry img { transform: scale(1.015); }
+
+.meta {
+  margin-top: 14px;
+  font: 600 12px/1 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.place {
+  margin-top: 6px;
+  font: 600 30px/1.1 var(--serif);
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
+}
+
+.vim-item:focus .place, .vim-item:focus .number, .vim-item:focus .words { color: var(--accent); }
+
+.caption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.caption .cm-editor { border-radius: 8px; transition: background 0.2s; }
+.caption .cm-editor.cm-focused { background: var(--paper-deep); color: var(--ink); box-shadow: 0 0 0 6px var(--paper-deep); }
+.caption .cm-placeholder { color: var(--muted); opacity: 0.6; }
+
+.saying { padding: 18px 4px 6px; }
+
+.words {
+  margin: 0;
+  font: 400 clamp(26px, 2.6vw, 36px)/1.18 var(--serif);
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.015em;
+  text-indent: -0.42em;
+  transition: color 0.2s;
+}
+
+.figure { padding: 10px 4px; }
+
+.number {
+  font: 800 clamp(72px, 8vw, 120px)/0.9 var(--serif);
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.05em;
+  font-feature-settings: "lnum", "tnum";
+  transition: color 0.2s;
+}
+
+/* The status line floats like a capsule instead of spanning the window. */
+.vim-status {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 6px 6px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 13px/1 var(--sans);
+  box-shadow: 0 10px 30px rgba(20, 16, 10, 0.18);
+}
+
+.vim-status-mode {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.vim-status-keys { font-family: var(--mono); color: var(--accent); }
+.vim-status-keys:empty, .vim-status-filter:empty, .vim-status-command:empty { display: none; }
+.vim-status-filter { font-family: var(--mono); }
+.vim-status-help { padding-right: 12px; opacity: 0.65; }
+.vim-status-command .cm-panels { background: none; border: none; color: inherit; position: static !important; }
+.vim-status-command .cm-vim-panel { padding: 0; min-height: 0; font-family: var(--mono); }
+.vim-status-command .cm-vim-panel input { color: inherit; background: none; border: none; outline: none; font: inherit; padding: 0; }
+
+/* Which-key: a soft card above the capsule. */
+.vim-which-key {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, auto));
+  gap: 6px 28px;
+  padding: 20px 26px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 20px 50px rgba(20, 16, 10, 0.25);
+  font: 500 15px/1.6 var(--sans);
+}
+
+.vim-entry { display: flex; gap: 12px; align-items: baseline; }
+.vim-key {
+  min-width: 26px;
+  font: 500 13px/1 var(--mono);
+  color: var(--accent);
+}
+.vim-entry-group { color: var(--paper); font-weight: 600; }
+
+/* Jump hints: small round tags, like price stickers. */
+.vim-hint {
+  position: fixed;
+  z-index: 40;
+  min-width: 26px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 13px/1 var(--mono);
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(223, 85, 48, 0.35);
+}
+
+.vim-help {
+  position: fixed;
+  inset: 6vh 8vw;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  padding: 40px 48px;
+  overflow: auto;
+  border-radius: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 30px 80px rgba(20, 16, 10, 0.3);
+  font: 400 15px/1.7 var(--sans);
+}
+
+.vim-help-heading {
+  display: block;
+  margin-bottom: 14px;
+  font: 600 26px/1.1 var(--serif);
+  letter-spacing: -0.01em;
+}
+.vim-help-section .vim-key { min-width: 96px; display: inline-block; }
+.vim-menu-nested { padding-left: 18px; }
+.vim-menu-tree .vim-key { min-width: 28px; display: inline-block; }
+
+@media (max-width: 860px) {
+  .journal .vim-row { grid-template-columns: 1fr; }
+  .vim-help { grid-template-columns: 1fr; }
+}

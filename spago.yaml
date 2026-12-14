@@ -27,7 +27,7 @@ package:
     - web-uievents: ">=5.0.1 <6.0.0"
     - yoga-react-dom: ">=3.0.0 <4.0.0"
   publish:
-    version: 0.1.0
+    version: 0.2.0
     license: WTFPL
     location:
       githubOwner: rowtype-yoga
